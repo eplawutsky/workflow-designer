@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMPP workflow designer</title>
+<meta name="claude:search" content="Concept prototype of a guided AMPP workflow designer. Six steps take a customer from a production job to a deployment package: define the job, confirm the workflow with App Store apps, choose where it runs with a connectivity and capacity check, choose how to pay (hourly, monthly, commit), approve and order, then deploy with a runbook and manifest for AMPP Resource Manager. Illustrative placeholders only; not a Grass Valley product.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4f6,#090a0c);--card:light-dark(#fff,#14161a);--ink:light-dark(#112d38,#eef2f4);--mut:light-dark(#5b6b74,#abb1bf);--line:light-dark(#d6d9e0,#2e333d);--soft:light-dark(#eef4f6,#1a2026);
+--deep:#112d38;--amber:#ffc13c;--teal:#0fa1a3;--blue:#247297;--red:#e5484d;--warn:#f59f0a;--good:light-dark(#0b7a5c,#5fe0b0);--bad:light-dark(#b3261e,#ff8a8d);
+--cv:#0c2129;--lane1:#0f2731;--lane2:#11303b;--nd:#173a47;--ndl:#275462}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,"Segoe UI",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+header{background:var(--deep);color:#fff}
+.hd{display:flex;align-items:center;gap:16px;padding:12px max(2vw,16px);flex-wrap:wrap}
+.hd h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+.hd .tag{font-size:12px;font-weight:700;color:var(--deep);background:var(--amber);border-radius:999px;padding:2px 10px}
+.hd .sp{flex:1}
+.hbtn{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:6px;padding:6px 12px;min-height:36px;cursor:pointer;font-weight:700;font-size:13px}
+.hbtn:hover{border-color:var(--amber)}
+.sum{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid rgba(255,255,255,.12);padding:0 max(2vw,16px)}
+.sum button{border:0;background:none;color:#fff;text-align:left;padding:8px 18px 9px 0;margin-right:18px;cursor:pointer;min-height:44px;border-right:1px solid rgba(255,255,255,.12)}
+.sum button:last-child{border-right:0}
+.sum small{display:block;font-size:11.5px;color:rgba(255,255,255,.65);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.sum b{font-size:15px}.sum b.good{color:#5fe0d6}.sum b.bad{color:#ff8a8d}.sum b.warn{color:var(--amber)}
+.sum button:hover b{text-decoration:underline}
+main{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:0}
+main.s2{grid-template-columns:250px minmax(0,1fr)}
+main.s2 .ctx{display:none}
+.rail{border-right:1px solid var(--line);padding:20px 12px;background:var(--card)}
+.rail ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rail button{width:100%;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:8px;min-height:48px;cursor:pointer}
+.rail button:disabled{cursor:default;opacity:.5}
+.rail .num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;border:2px solid var(--line)}
+.rail .done .num{background:var(--teal);border-color:var(--teal);color:#fff}
+.rail .cur{background:color-mix(in srgb,var(--amber) 16%,transparent);border-color:var(--amber)}
+.rail .cur .num{border-color:var(--amber);background:var(--amber);color:var(--deep)}
+.rail b{display:block;font-size:14px;line-height:1.2}.rail small{display:block;font-size:12px;color:var(--mut);line-height:1.25}
+.rail .note{margin-top:22px;font-size:12px;color:var(--mut);line-height:1.4}
+.dec{padding:22px clamp(16px,3vw,40px) 120px;min-width:0}
+.dec .kick{font-size:12.5px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.06em;margin:0}
+.dec h2{margin:2px 0 4px;font-size:clamp(24px,2.6vw,32px);line-height:1.15;font-weight:800}
+.dec .lede{margin:0 0 18px;color:var(--mut);max-width:70ch}
+.ctx{border-left:1px solid var(--line);padding:20px 16px;background:var(--card)}
+.ctx h3{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.thumb{background:var(--cv);border-radius:10px;overflow:hidden;aspect-ratio:4/3;display:grid}
+.thumb svg{width:100%;height:100%;display:block;pointer-events:none}
+.ctx p{font-size:13px;color:var(--mut);margin:8px 0}
+.lnk{border:0;background:none;color:var(--blue);font-weight:700;padding:6px 0;cursor:pointer;min-height:36px;text-decoration:underline}
+:root:not([data-theme=light]) .lnk{color:light-dark(#247297,#7cc7ff)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{position:relative;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px;cursor:pointer;min-height:44px;display:flex;flex-direction:column;gap:4px}
+.card:hover{border-color:var(--blue)}
+.card[aria-pressed=true]{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.card .rec{position:absolute;top:-10px;right:12px;background:var(--teal);color:#fff;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 10px}
+.card h4{margin:0;font-size:16px;line-height:1.25}
+.card .k{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.card p{margin:0;font-size:13.5px;color:var(--mut)}
+.card dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:8px 0 0;font-size:14px}
+.card dt{color:var(--mut)}.card dd{margin:0;font-weight:700;text-align:right}
+.card dd.bad{color:var(--bad)}.card dd.good{color:var(--good)}
+.box{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px;margin-top:18px}
+.box>h3{margin:0 0 4px;font-size:16px}
+.box>.sub{margin:0 0 12px}
+.sub{color:var(--mut);font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 16px}
+.fld{display:grid;gap:4px}
+.fld label,.fld .lb{font-size:13px;color:var(--mut);font-weight:600}
+.fld input,.fld select{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:9px 10px;min-height:44px;font-size:16px;width:100%}
+.chk{display:flex;gap:10px;align-items:center;min-height:40px;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--teal);flex:none}
+.crit{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.crit .card{padding:10px 12px}
+.crit .card h4{font-size:14.5px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer;font-weight:700}
+.btn:hover{border-color:var(--blue)}
+.btn.pri{background:var(--amber);border-color:var(--amber);color:var(--deep)}
+.btn.pri:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:5px 12px;font-size:13px}
+footer.nav{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;gap:12px;padding:10px max(2vw,16px);background:var(--card);border-top:1px solid var(--line);flex-wrap:wrap}
+footer.nav .msg{flex:1;font-size:13.5px;color:var(--mut)}
+footer.nav .msg.bad{color:var(--bad);font-weight:700}
+.disc{font-size:12px;color:var(--mut);margin:28px 0 0;max-width:80ch}
+/* step 2 editor */
+.ed2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.cvw{background:var(--cv);position:relative;border-radius:12px;overflow:hidden;height:min(64vh,640px);min-height:380px}
+svg#cv{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;touch-action:none}
+.edtools{display:flex;gap:8px;align-items:center;margin:0 0 8px;flex-wrap:wrap}
+.edtools .sub{flex:1;margin:0;font-size:13px}
+.side{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px;max-height:min(70vh,700px);overflow:auto;position:relative}
+.side h3{margin:0 0 2px;font-size:16px}
+.side .scope{font-size:11.5px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+.ck{display:grid;grid-template-columns:14px 1fr;gap:2px 8px;padding:10px;border-radius:8px;margin-bottom:6px;border:1px solid var(--line);cursor:pointer}
+.ck:hover{border-color:var(--blue)}
+.ck .dot{width:10px;height:10px;border-radius:50%;margin-top:6px}
+.ck.fail .dot{background:var(--red)}.ck.warn .dot{background:var(--warn)}.ck.ok .dot{background:var(--teal)}
+.ck b{font-size:14px;line-height:1.35}.ck p{grid-column:2;margin:0;font-size:13px;color:var(--mut);line-height:1.4}
+.ck.open{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.fx{grid-column:1/-1;display:grid;gap:6px;margin-top:8px}
+.fx button{text-align:left;border:0;background:var(--amber);color:var(--deep);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.fx button b{display:block;font-size:13.5px}.fx button small{display:block;font-size:12.5px;opacity:.8}
+.okmsg{display:flex;gap:8px;align-items:center;padding:10px;border-radius:8px;background:color-mix(in srgb,var(--teal) 14%,transparent);font-weight:700;font-size:14px;margin-bottom:10px}
+.store{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.store h5{grid-column:1/-1;margin:10px 0 0;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.stile{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:12px;padding:10px 4px 8px;cursor:pointer;min-height:44px;transition:border-color .12s,transform .12s}
+.stile:hover,.stile:focus-visible{border-color:var(--amber);transform:translateY(-1px)}
+.stile[aria-pressed=true]{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.stile .ai{position:relative;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.22);margin-bottom:6px;color:#fff;font-weight:800;font-size:15px}
+.stile .ai i{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font:800 8.5px Manrope,sans-serif;letter-spacing:.04em;background:var(--deep);color:var(--amber);border-radius:4px;padding:1px 4px;font-style:normal;white-space:nowrap}
+.stile b{font-size:12.5px;line-height:1.2}.stile small{font-size:11px;color:var(--mut);line-height:1.25}.stile small.pr{color:var(--teal);font-weight:700}
+.stile em{font:800 10px Manrope,sans-serif;font-style:normal;margin-top:3px;border-radius:4px;padding:1px 5px}
+.stile em.own{background:var(--teal);color:#fff}.stile em.ins{background:var(--soft);color:var(--ink)}.stile em.use{color:var(--amber);background:var(--deep)}
+.stile.nofit{opacity:.5}
+.slot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.slot .stile{align-items:flex-start;text-align:left;padding:10px}
+.slot .stile .ai{width:36px;height:36px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fl2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.atip{position:fixed;z-index:30;pointer-events:none;background:#fff;color:var(--deep);border-radius:8px;padding:8px 11px;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:280px;font-size:13px;line-height:1.4}
+.atip b{display:block;font-size:13.5px}.atip[hidden]{display:none}
+.lane-t{fill:#cfe0e5;font:700 13px Manrope,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.lane-s{fill:#89a4ad;font:500 12px Manrope,sans-serif}
+.nd rect.b{fill:var(--nd);stroke:var(--ndl);stroke-width:1.5}
+.nd.sel rect.b{stroke:var(--amber);stroke-width:3}
+.nd.hl rect.b{stroke:var(--amber);stroke-width:3}
+.nd text.l{fill:#fff;font:700 13px Manrope,sans-serif}
+.nd text.s{fill:#9fc1cb;font:500 11.5px Manrope,sans-serif}
+.nd{cursor:grab}
+.port{fill:#0c2129;stroke:#9fc1cb;stroke-width:1.5;cursor:crosshair}
+.port:hover{fill:var(--amber)}
+.ed{fill:none;stroke-width:2.5}
+.ed.sel{stroke-width:5}
+.ed.hl{stroke:var(--amber)!important;stroke-width:4}
+.ehit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.pill rect{fill:#0c2129;stroke-width:1.2}
+.pill text{font:700 11px Manrope,sans-serif}
+.thumb .nd:not(.hl){opacity:.55}
+/* tables */
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.t th.n{text-align:right}
+table.t small{display:block;color:var(--mut);font-size:12.5px}
+table.t tr.tot td{font-weight:800;border-bottom:0}
+.tag2{display:inline-block;font-size:11px;font-weight:800;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tag2.own{background:var(--teal);color:#fff}.tag2.gv{background:var(--amber);color:var(--deep)}.tag2.pt{background:#5fe0d6;color:var(--deep)}.tag2.wait{background:var(--soft);color:var(--ink)}
+.meter{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:var(--teal)}
+.meter.bad i{background:var(--red)}.meter.warn i{background:var(--warn)}
+details.more{margin-top:14px}
+details.more summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:36px;display:flex;align-items:center}
+.bars{display:grid;gap:8px;margin:8px 0}
+.bar{display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;font-size:13.5px}
+.bar i{display:block;height:14px;border-radius:4px;background:var(--amber)}
+.bar.tr i{background:#8a9aa3}
+.bar em{font-style:normal;font-weight:700;text-align:right}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;counter-increment:s}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:800;font-size:12px}
+.steps li.ok::before{content:"✓";background:var(--teal);color:#fff}
+.steps li.run::before{background:var(--amber);color:var(--deep)}
+.steps li small{display:block;color:var(--mut);font-size:12.5px}
+.steps li .who{font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap}
+pre.man{background:#0c2129;color:#cfe0e5;border-radius:10px;padding:14px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:360px;overflow:auto;margin:8px 0 0;white-space:pre}
+.tabs2{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 12px}
+.tabs2 button{border:0;background:none;padding:8px 14px;min-height:44px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--mut)}
+.tabs2 button[aria-selected=true]{color:var(--ink);border-color:var(--amber)}
+.done{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:12px;background:color-mix(in srgb,var(--teal) 14%,transparent);border:1px solid var(--teal);margin-top:14px}
+.done b{font-size:16px}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:8px;padding:9px 16px;font-weight:700;font-size:14px;z-index:40;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.toast[hidden]{display:none}
+.big{font-size:28px;font-weight:800;line-height:1.1}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0}
+.kv div{background:var(--soft);border-radius:8px;padding:10px 12px}
+.kv small{display:block;font-size:12px;color:var(--mut);font-weight:700}
+.kv b{font-size:18px}
+@media(max-width:1100px){main{grid-template-columns:200px minmax(0,1fr)}.ctx{grid-column:2;border-left:0;border-top:1px solid var(--line)}.ed2{grid-template-columns:1fr}.side{max-height:none}}
+@media(max-width:720px){main,main.s2{grid-template-columns:1fr}.rail{border-right:0;border-bottom:1px solid var(--line);padding:10px}.rail ol{grid-auto-flow:column;grid-auto-columns:minmax(52px,1fr);overflow-x:auto}.rail button{grid-template-columns:1fr;justify-items:center;text-align:center;padding:6px 4px}.rail button span:last-child{display:none}.rail .note{display:none}.ctx{grid-column:1}.cvw{height:56vh}.sum button{margin-right:10px;padding-right:10px}.store{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{header .hbtn,footer.nav,.rail,.ctx{display:none}main{display:block}.dec{padding:0}}
+footer.nav #next{margin-left:auto}
+.chat{flex-basis:100%;position:relative;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.cin{display:flex;gap:8px}.cin input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 12px;min-height:42px;font:inherit;font-size:15px}
+.cin input:focus{outline:2px solid var(--amber);outline-offset:1px}
+.chips{display:flex;gap:6px;margin-top:6px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:5px 12px;min-height:30px;font:inherit;font-size:13px;cursor:pointer}
+.chips button:hover{border-color:var(--amber)}
+.cnote{margin:4px 0 0;font-size:12.5px;color:var(--mut)}.cnote:empty{display:none}
+.clog{position:absolute;left:0;right:0;bottom:100%;max-height:min(45vh,420px);overflow:auto;display:grid;gap:8px;margin:0 0 10px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.25);z-index:5}
+.clog[hidden]{display:none}
+.cm{max-width:78ch;padding:9px 12px;border-radius:10px;font-size:14.5px;line-height:1.45;white-space:pre-wrap}
+.cm.u{justify-self:end;background:var(--deep);color:#fff;font-weight:600}
+.cm.a{color:var(--ink)}
+.cm.a{background:var(--bg);border:1px solid var(--line)}
+.cm.a .did{display:block;margin-top:6px;font-size:13px;color:var(--teal);font-weight:700}
+.cm.err{border-color:var(--bad)}
+footer.nav{display:block;padding:0;gap:0}
+footer.nav .chat{padding:10px max(2vw,16px) 8px;border-bottom:0;margin:0}
+.navrow{display:flex;align-items:center;gap:12px;padding:10px max(2vw,16px);background:var(--deep);color:#fff;flex-wrap:wrap}
+footer.nav .navrow .msg{flex:1;font-size:13.5px;color:#d6e7eb}footer.nav .navrow .msg.bad{color:#ffb7a8;font-weight:700}
+.navrow #back{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}.navrow #back:hover{border-color:#fff}
+.navrow #next{margin-left:auto}.navrow #next:disabled{opacity:.45}
+.why{background:color-mix(in srgb,var(--teal) 9%,var(--card));border:1px solid color-mix(in srgb,var(--teal) 35%,var(--line));border-radius:10px;padding:14px 18px;margin:0 0 18px;max-width:900px}
+.why h3{margin:0 0 6px;font-size:15px}.why p{margin:0 0 6px;font-size:14.5px;line-height:1.5}.why p.sub{margin:0;font-size:13px}
+.tro{display:grid;gap:6px;margin:8px 0 10px}.tro p{margin:0;font-size:13.5px;line-height:1.4}.tro b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--teal)}
+dl.sm{font-size:13px;opacity:.9;border-top:1px solid var(--line);padding-top:8px}
+.whyrec{background:var(--card);border-left:4px solid var(--teal);border-radius:6px;padding:10px 14px;margin:0 0 14px;font-size:14px;max-width:900px}.whyrec b{display:block}
+</style>
+</head>
+<body>
+<header>
+ <div class="hd"><h1>AMPP workflow designer</h1><span class="tag">Concept prototype</span><span class="sp"></span><button class="hbtn" id="restart">Start over</button></div>
+ <nav class="sum" id="sum" aria-label="What is decided so far"></nav>
+</header>
+<main id="main">
+ <nav class="rail" aria-label="Steps"><ol id="rail"></ol><p class="note">One decision per screen. Everything already decided stays in the bar above; click any item to go back to it.</p></nav>
+ <section class="dec" id="dec" aria-live="polite"></section>
+ <aside class="ctx" id="ctx"><h3>Your workflow</h3><div class="thumb"><svg id="thumb" aria-label="Workflow thumbnail" role="img"></svg></div><p id="thumbnote"></p><button class="lnk" id="editFlow">Edit the flow</button></aside>
+</main>
+<footer class="nav"><div class="navrow"><button class="btn" id="back">Back</button><span class="msg" id="navmsg"></span><button class="btn pri" id="next">Next</button></div></footer>
+<p class="disc" id="disc" hidden>Concept prototype, not a Grass Valley product. Templates, the product catalogue, latencies, bitrates and every price are illustrative placeholders, not specifications or quotes. Platform service names follow Grass Valley's public AMPP material; their interfaces here are imagined.</p>
+<div class="atip" id="atip" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div hidden id="park"><div class="cvw" id="cvw"><svg id="cv" role="img" aria-label="Signal flow editor"></svg></div></div>
+<script>
+const LANES=[{k:'s',n:'Venue / studio',d:'Cameras, mics, local displays'},{k:'e',n:'On-prem edge',d:'AMPP OS on local compute'},{k:'c',n:'Cloud (AMPP region)',d:'Elastic apps, pay as you go'},{k:'o',n:'Delivery & monitoring',d:'Viewers, partners, operators'}];
+const CW=184,NW=156,NH=54,RH=74,TOP=78;
+// transports: lat ms, Mbps for HD / UHD / audio, wan = can cross public network
+const TR={
+ '2110':{n:'ST 2110',c:'#5ad1f0',wan:0,lat:1,hd:2600,uhd:10400,au:4},
+ SDI:{n:'SDI',c:'#b5c2cc',wan:0,lat:0,hd:0,uhd:0,au:0},
+ NDI:{n:'NDI',c:'#ffa94d',wan:0,lat:20,hd:150,uhd:400,au:2},
+ MXL:{n:'MXL',c:'#ffd76a',wan:0,lat:0,hd:0,uhd:0,au:0},
+ CLD:{n:'In-region',c:'#e9f2f4',wan:1,lat:3,hd:0,uhd:0,au:0},
+ XS:{n:'JPEG XS',c:'#c3a6ff',wan:1,lat:30,hd:250,uhd:900,au:4},
+ SRT:{n:'SRT',c:'#ff7aa0',wan:1,lat:200,hd:20,uhd:45,au:0.3},
+ RIST:{n:'RIST',c:'#ff9a76',wan:1,lat:180,hd:20,uhd:45,au:0.3},
+ RTMP:{n:'RTMP',c:'#9ee6c9',wan:1,lat:3000,hd:8,uhd:20,au:0.2},
+ HLS:{n:'HLS / CMAF',c:'#7cc7ff',wan:1,lat:8000,hd:12,uhd:30,au:0.2}
+};
+const T={
+ cam:{n:'Camera',g:'src'},mic:{n:'Audio sources',g:'src',au:1},file:{n:'Media library',g:'src'},remote:{n:'Remote contributor',g:'src'},
+ edge2110:{n:'Edge I/O (2110)',g:'io',lat:1,inh:1},sdigw:{n:'SDI gateway',g:'io',lat:1,inh:1},streamgw:{n:'Stream gateway',g:'io',lat:40,inh:1,r:1},ndibr:{n:'NDI bridge',g:'io',lat:17,inh:1,r:1},
+ switcher:{n:'Live switcher',g:'app',lat:17,r:9,key:1},audiomix:{n:'Audio mixer',g:'app',lat:3,r:5,au:1},replay:{n:'Replay',g:'app',lat:17,r:7},gfx:{n:'Graphics',g:'app',lat:17,r:3,gen:1},
+ mv:{n:'Multiviewer',g:'app',lat:34,r:2},playout:{n:'Playout',g:'app',lat:34,r:3,key:1,spof:1},clip:{n:'Clip player',g:'app',lat:17,r:1.5,gen:1},rec:{n:'Recorder',g:'app',lat:0,r:1.5,inh:1},
+ conv:{n:'Converter',g:'app',lat:17,r:1},caption:{n:'AI captions',g:'app',lat:17,r:2.5,inh:1},enc:{n:'Encoder / packager',g:'app',lat:60,r:1.5,inh:1},ai:{n:'AI highlights',g:'app',lat:0,r:3,inh:1},loc:{n:'Language versions',g:'app',lat:2500,r:4,inh:1},
+ out_tx:{n:'Transmission',g:'out'},out_cdn:{n:'Streaming / CDN',g:'out',tg:30000},out_social:{n:'Social live',g:'out',tg:30000},out_return:{n:'Return feed',g:'out',tg:1000},
+ out_display:{n:'Venue screens',g:'out',tg:100},out_ops:{n:'Operator monitors',g:'out',tg:500},out_archive:{n:'Archive',g:'out'}
+};
+const GN={src:'Sources',io:'I/O and gateways',app:'AMPP apps',out:'Outputs'};
+const FMTS=['1080p59.94','1080p50','1080i59.94','1080i50','720p59.94','2160p59.94','2160p50'];
+const ICON={src:'M3 7h10v8H3zM13 10l5-3v8l-5-3z',io:'M2 11h7M6 8l3 3-3 3M11 6h7v10h-7',app:'M4 5v12M10 5v12M16 5v12M2 8h4M8 13h4M14 9h4',out:'M3 5h16v10H3zM8 19h6M11 15v4'};
+// templates: n = [id,type,lane,col,row,label,fmt,extra], e = 'a>b[:TR][!]'
+const TPL=[
+{id:'sports-remote',g:'Broadcast',nm:'Sports remote (REMI)',s:'Cameras at the venue, production in the cloud',
+ set:{house:'1080p59.94',up:600,target:1000,hours:4,tier:'broadcast',events:80,growth:15},
+ d:'Cameras, CCUs and mics stay at the venue; AMPP Edge sends every feed over dual SRT paths to cloud switching, replay, graphics and audio, operated from home.',
+ n:[['c1','cam','s',0,0,'Camera 1 (main)'],['c2','cam','s',0,1,'Camera 2 (tight)'],['c3','cam','s',0,2,'Camera 3 (UHD beauty)','2160p59.94'],['c4','cam','s',0,3,'Camera 4 (handheld)'],['m1','mic','s',0,4,'Commentary + crowd'],
+  ['dc','conv','e',0,2,'UHD down-convert'],['io','edge2110','e',0,1,'Venue edge I/O'],['rp','replay','c',0,1,'Replay'],['gx','gfx','c',0,3,'Score graphics'],['sw','switcher','c',1,1,'Production switcher'],['am','audiomix','c',1,3,'Audio mixer'],['mv','mv','c',2,0,'Multiviewer'],['en','enc','c',2,2,'OTT encoder'],
+  ['loc','loc','c',2,4,'Language versions'],['en2','enc','c',3,4,'Version encoder'],['tx','out_tx','o',0,0,'Rights-holder feed'],['cdn','out_cdn','o',0,1,'OTT stream'],['intl','out_cdn','o',0,2,'International streams (ES, FR, PT)'],['ret','out_return','o',0,3,'Program return to venue'],['ops','out_ops','o',0,4,'Remote operators']],
+ e:['c1>io','c2>io','c3>dc','dc>io','c4>io','m1>io','io>sw!','io>rp!','io>am!','rp>sw','gx>sw','sw>tx','am>tx','sw>en','am>en','en>cdn','sw>mv','rp>mv','mv>ops','sw>ret','am>ret','sw>loc','am>loc','loc>en2','en2>intl']},
+{id:'news-studio',g:'Broadcast',nm:'News studio + guests',s:'Hybrid studio with remote contributors',
+ set:{house:'1080i59.94',up:300,target:500,hours:12,tier:'broadcast',events:365,growth:5},
+ d:'Studio switching, graphics and caption encoding stay on premises for low latency; remote guests come in through a cloud gateway and get a mix-minus return.',
+ n:[['c1','cam','s',0,0,'Studio cam 1','1080i59.94'],['c2','cam','s',0,1,'Studio cam 2','1080i59.94'],['c3','cam','s',0,2,'Robotic cam 3','1080i59.94'],['m','mic','s',0,3,'Studio mics'],
+  ['io','edge2110','e',0,0,'Studio edge I/O'],['cl','clip','e',0,3,'Clip server'],['gx','gfx','e',0,4,'Newsroom graphics'],['sw','switcher','e',1,0,'Studio switcher'],['am','audiomix','e',1,2,'Audio console'],['cap','caption','e',2,0,'Caption encoder'],
+  ['gu','remote','c',0,0,'Remote guest (laptop)','720p59.94'],['gw','streamgw','c',0,1,'Guest gateway'],['up','conv','c',1,0,'Up-convert to 1080i'],['rg','streamgw','c',1,2,'Guest return gateway'],['en','enc','c',2,0,'Web encoder'],['rec','rec','c',2,2,'Archive recorder'],
+  ['tx','out_tx','o',0,0,'Transmission'],['cdn','out_cdn','o',0,1,'Web stream'],['ret','out_return','o',0,2,'Guest return (mix-minus)'],['arc','out_archive','o',0,3,'Media archive']],
+ e:['c1>io','c2>io','c3>io','m>io','io>sw','io>am','gu>gw','gw>up','up>sw!','gw>am!','cl>sw','gx>sw','sw>cap','am>cap','cap>tx','cap>en','en>cdn','cap>rec','rec>arc','sw>rg!','am>rg!','rg>ret']},
+{id:'master-control',g:'Broadcast',nm:'Master control',s:'Channel playout and branding in the cloud',
+ set:{house:'1080i59.94',up:100,target:2000,hours:24,tier:'broadcast',events:365,growth:5},
+ d:'A linear channel played out 1+1 from the cloud with live breakouts, branding and captions, delivered over protected links to distribution and OTT.',
+ n:[['lf','cam','s',0,0,'Live studio feed','1080i59.94'],['gw','streamgw','e',0,0,'Station gateway'],
+  ['lib','file','c',0,1,'Media library','1080i59.94'],['gx','gfx','c',0,3,'Branding + crawls'],['po','playout','c',1,1,'Channel playout',null,{red:1}],['cap','caption','c',2,0,'Captions'],['en','enc','c',2,1,'OTT encoder'],['mv','mv','c',2,2,'Multiviewer'],
+  ['tx','out_tx','o',0,0,'Satellite / cable distribution'],['cdn','out_cdn','o',0,1,'OTT channel'],['ops','out_ops','o',0,2,'MCR operator',null,{tg:1000}]],
+ e:['lf>gw','gw>po!','lib>po','gx>po','po>cap','cap>tx!','cap>en','en>cdn','po>mv','mv>ops']},
+{id:'popup-channel',g:'Broadcast',nm:'Pop-up / FAST channel',s:'Spin up a channel for a week',
+ set:{house:'1080p59.94',up:50,target:30000,hours:168,tier:'digital',events:4,growth:25},
+ d:'An event channel that exists only for the event: library content, live hits, graphics and ad markers, straight to streaming platforms, then released.',
+ n:[['lib','file','c',0,0,'Event library'],['lv','remote','c',0,2,'Live hits via SRT'],['gx','gfx','c',0,3,'Graphics + ad slates'],['po','playout','c',1,1,'Playout'],['en','enc','c',2,1,'Encoder / packager'],
+  ['fast','out_cdn','o',0,0,'FAST platform'],['soc','out_social','o',0,1,'YouTube / social'],['app','out_cdn','o',0,2,'Own app']],
+ e:['lib>po','lv>po','gx>po','po>en','en>fast','en>soc','en>app']},
+{id:'ob-truck',g:'Broadcast',nm:'OB truck',s:'Everything local, IP inside the truck',
+ set:{house:'1080p59.94',up:100,target:100,hours:6,tier:'broadcast',events:100,growth:5},
+ d:'A classic outside broadcast rebuilt on ST 2110 and AMPP OS: all processing in the truck, only the finished feed leaves over fibre or satellite.',
+ n:[['c1','cam','s',0,0,'Cameras 1-4'],['c2','cam','s',0,1,'Cameras 5-8'],['c3','cam','s',0,2,'Super slo-mo'],['m','mic','s',0,3,'Effects + commentary'],
+  ['io','edge2110','e',0,1,'Truck IP fabric'],['rp','replay','e',0,3,'Replay'],['sw','switcher','e',1,0,'Production switcher'],['am','audiomix','e',1,2,'Audio console'],['mv','mv','e',1,4,'Monitor wall'],
+  ['tx','out_tx','o',0,0,'Uplink to broadcaster'],['ops','out_ops','o',0,2,'Truck monitors'],['rec','out_archive','o',0,3,'ISO recordings']],
+ e:['c1>io','c2>io','c3>io','m>io','io>sw','io>rp','io>am','rp>sw','sw>tx','am>tx','sw>mv','rp>mv','mv>ops','rp>rec']},
+{id:'radio-visual',g:'Broadcast',nm:'Radio + visual radio',s:'On-air audio plus a video stream',
+ set:{house:'1080p59.94',up:150,target:3000,hours:18,tier:'broadcast',events:365,growth:10},
+ d:'The on-air audio chain stays local and tight, with callers mixed on the console; studio cameras are auto-switched in the cloud, following the mics, for a visual radio stream.',
+ n:[['mics','mic','s',0,0,'Host + guest mics'],['cams','cam','s',0,2,'Studio PTZ cams'],['am','audiomix','e',0,0,'On-air console'],['gw','streamgw','e',0,2,'Studio gateway'],
+  ['call','remote','c',0,0,'Caller / remote guest','720p59.94'],['cv','conv','c',0,1,'Up-convert'],['gx','gfx','c',0,2,'Now-playing graphics'],['sw','switcher','c',1,1,'Auto-switcher'],['en','enc','c',2,1,'Encoder'],
+  ['fm','out_tx','o',0,0,'FM / DAB transmitter (STL)',null,{tg:100,lo:1}],['cdn','out_cdn','o',0,1,'Visual radio stream'],['soc','out_social','o',0,2,'Social live']],
+ e:['mics>am','call>am!','am>fm','cams>gw:NDI','am>gw','gw>sw','call>cv','cv>sw','gx>sw','sw>en','en>cdn','en>soc']},
+{id:'stadium',g:'Live venues',nm:'Stadium / arena',s:'Videoboards plus social clips',
+ set:{house:'1080p59.94',up:1000,target:100,hours:4,tier:'venue',events:45,growth:10},
+ d:'In-venue production for videoboards, where every frame of delay shows against the live action, plus AI-cut highlight clips pushed to social from the cloud.',
+ n:[['c1','cam','s',0,0,'Bowl cameras'],['c2','cam','s',0,1,'Concourse + fan cams'],['m','mic','s',0,2,'Crowd + announcer mics'],
+  ['io','edge2110','e',0,0,'Venue edge I/O'],['rp','replay','e',0,2,'Replay'],['gx','gfx','e',0,3,'Stats + scoreboard graphics'],['sw','switcher','e',1,1,'Videoboard switcher'],
+  ['ai','ai','c',0,1,'AI highlights'],['en','enc','c',1,1,'Encoder'],
+  ['led','out_display','o',0,0,'Videoboards + ribbons'],['soc','out_social','o',0,1,'Social clips']],
+ e:['c1>io','c2>io','m>io','io>sw','io>rp','rp>sw','gx>sw','sw>led','sw>ai','ai>en','en>soc']},
+{id:'theatre',g:'Live venues',nm:'Theatre / performing arts',s:'Opera and stage to stream',
+ set:{house:'1080p50',up:300,target:2000,hours:4,tier:'venue',events:120,growth:10},
+ d:'Stage capture with a broadcast mix separate from the house, subtitles for the stream and a multitrack recording, while foyer screens follow the show live.',
+ n:[['c1','cam','s',0,0,'Stage cams (x5)','1080p50'],['c2','cam','s',0,1,'Pit + conductor cam','1080p50'],['m','mic','s',0,2,'Orchestra + stage mics'],
+  ['io','edge2110','e',0,0,'House edge I/O'],['am','audiomix','e',0,2,'Broadcast audio mix'],['rec','rec','e',0,3,'Multitrack recorder'],['sw','switcher','e',1,1,'Vision mixer'],
+  ['cap','caption','c',0,1,'Stream subtitles'],['en','enc','c',1,1,'Encoder'],
+  ['foy','out_display','o',0,0,'Foyer screens'],['cdn','out_cdn','o',0,1,'Streaming platform'],['arc','out_archive','o',0,2,'Archive']],
+ e:['c1>io','c2>io','m>io','io>sw','io>am','sw>foy','sw>cap','am>cap','cap>en','en>cdn','io>rec','rec>arc']},
+{id:'worship',g:'Live venues',nm:'House of worship',s:'Volunteer-run service stream',
+ set:{house:'1080p59.94',up:50,target:2000,hours:2,tier:'community',events:104,growth:10},
+ d:'PTZ cameras and lyric slides over NDI into a simple local switcher for the sanctuary screens; a separate stream mix and a cloud encoder serve the congregation at home.',
+ n:[['cams','cam','s',0,0,'PTZ cams (x3)'],['m','mic','s',0,1,'Pulpit + choir mics'],['sl','file','s',0,2,'Lyrics + slides'],
+  ['am','audiomix','e',0,0,'Stream mix (aux from FOH)'],['sw','switcher','e',0,1,'Software switcher'],
+  ['en','enc','c',0,0,'Stream encoder'],['rec','rec','c',0,2,'Sermon archive'],
+  ['room','out_display','o',0,0,'Sanctuary screens'],['yt','out_social','o',0,1,'YouTube / Facebook'],['app','out_cdn','o',0,2,'Church app'],['lib','out_archive','o',0,3,'Sermon library']],
+ e:['cams>sw:NDI','m>am','sl>sw:NDI','sw>room','sw>en','am>en','en>yt','en>app','en>rec','rec>lib']},
+{id:'music-live',g:'Live venues',nm:'Concert / music production',s:'Multitrack capture and pay-per-view',
+ set:{house:'1080p59.94',up:500,target:5000,hours:3,tier:'venue',events:20,growth:10},
+ d:'FOH and IMAG stay local and instant; multitrack masters record on site; a split of every channel feeds a remote broadcast mix and cloud production for pay-per-view.',
+ n:[['c','cam','s',0,0,'Stage cameras'],['st','mic','s',0,1,'Stage multitrack (64 ch)'],['io','edge2110','e',0,0,'Venue edge I/O'],['foh','audiomix','e',1,0,'FOH console'],['imag','switcher','e',1,1,'IMAG switcher'],['rec','rec','e',1,2,'Multitrack recorder'],
+  ['bm','audiomix','c',0,1,'Broadcast mix'],['sw','switcher','c',0,0,'Broadcast switcher'],['en','enc','c',1,1,'Encoder'],
+  ['ppv','out_cdn','o',0,0,'Pay-per-view stream'],['pa','out_display','o',0,1,'PA system'],['scr','out_display','o',0,2,'IMAG screens'],['arc','out_archive','o',0,3,'Album masters']],
+ e:['c>io','st>io','io>foh','foh>pa','io>imag','imag>scr','io>rec','rec>arc','io>sw!','io>bm!','bm>en','sw>en','en>ppv']},
+{id:'betting-feeds',g:'Live venues',nm:'Betting and racing feeds',s:'Many short events, one operator or none',
+ set:{house:'1080p50',up:100,target:1500,hours:2,tier:'venue',events:600,growth:20},
+ d:'Each racecourse or ground has a few fixed cameras and a bonded uplink. In the cloud an automated switcher cuts the feed with odds and results graphics, it is watermarked and sent to sportsbooks with low delay, and every race is recorded for integrity checks. Workloads run only while an event is live.',
+ n:[['c1','cam','s',0,0,'Finish-line cam','1080p50'],['c2','cam','s',0,1,'Wide track cam','1080p50'],['c3','cam','s',0,2,'Paddock PTZ','1080p50'],['m','mic','s',0,3,'Commentary'],['gw','streamgw','e',0,1,'Track uplink (bonded)'],
+  ['rp','replay','c',0,0,'Photo-finish replay'],['gx','gfx','c',0,2,'Odds + results graphics'],['sw','switcher','c',1,1,'Automated switcher'],['am','audiomix','c',1,3,'Audio mixer'],['en','enc','c',2,1,'Watermark + low-delay encoder'],['rec','rec','c',2,3,'Integrity recorder'],
+  ['bk','out_tx','o',0,0,'Sportsbook feeds'],['cdn','out_cdn','o',0,1,'Racing app stream'],['arc','out_archive','o',0,2,'Integrity archive']],
+ e:['c1>gw','c2>gw','c3>gw','m>gw','gw>sw!','gw>rp','gw>am','rp>sw','gx>sw','sw>en','am>en','en>bk','en>cdn','sw>rec','am>rec','rec>arc']},
+{id:'fin-markets',g:'Enterprise & public',nm:'Financial markets TV',s:'Daily markets show to trading floors and clients',
+ set:{house:'1080p59.94',up:500,target:2000,hours:3,tier:'enterprise',events:250,growth:10},
+ d:'A small in-house studio produces the daily markets show and earnings coverage. Trading floors get a low-delay feed over the office network, clients get a secure stream in their own language, and every minute is recorded for compliance.',
+ n:[['c1','cam','s',0,0,'Studio cam 1'],['c2','cam','s',0,1,'Studio cam 2'],['m','mic','s',0,2,'Presenter mics'],['io','edge2110','e',0,0,'Studio edge I/O'],['gx','gfx','e',0,2,'Market data graphics'],['sw','switcher','e',1,0,'Studio switcher'],['am','audiomix','e',1,2,'Audio mixer'],['rec','rec','e',2,2,'Compliance recorder'],
+  ['an','remote','c',0,0,'Analyst (video call)','720p59.94'],['gw','streamgw','c',0,1,'Analyst gateway'],['cv','conv','c',1,0,'Up-convert'],['cap','caption','c',2,0,'Captions'],['loc','loc','c',2,1,'Client language versions'],['en','enc','c',3,0,'Secure stream encoder'],
+  ['floor','out_display','o',0,0,'Trading floor screens'],['cdn','out_cdn','o',0,1,'Client portal (secure)'],['intl','out_cdn','o',0,2,'Clients in other languages'],['arc','out_archive','o',0,3,'Compliance archive']],
+ e:['c1>io','c2>io','m>io','io>sw','io>am','an>gw','gw>cv','cv>sw!','gx>sw','sw>floor','sw>rec','am>rec','rec>arc','sw>cap','am>cap','cap>en','en>cdn','sw>loc','am>loc','loc>en','en>intl']},
+{id:'retail-studio',g:'Enterprise & public',nm:'Retail content studio',s:'Live shopping, product video and campaigns',
+ set:{house:'1080p59.94',up:300,target:15000,hours:3,tier:'digital',events:150,growth:25},
+ d:'An in-house studio runs live-shopping shows and brand content. Hosts and creators join remotely, the show goes to the retailer app, social and marketplaces, product moments are clipped for re-use, and store screens get a feed handed to the existing signage system.',
+ n:[['h1','cam','s',0,0,'Host cam (PTZ)'],['h2','cam','s',0,1,'Product close-up'],['m','mic','s',0,2,'Host mics'],['gw','streamgw','e',0,1,'Studio gateway'],
+  ['cr','remote','c',0,0,'Creator guest','720p59.94'],['cg','streamgw','c',0,1,'Creator gateway'],['cv','conv','c',1,0,'Up-convert'],['lib','file','c',0,3,'Product video library'],['cl','clip','c',1,3,'Product clips'],['gx','gfx','c',1,2,'Price + buy-now graphics'],['sw','switcher','c',2,1,'Cloud switcher'],['am','audiomix','c',2,3,'Audio mixer'],['en','enc','c',3,1,'Encoder / packager'],['rec','rec','c',3,3,'Recorder'],['ai','ai','c',4,3,'AI product clipping'],
+  ['app','out_cdn','o',0,0,'Retailer app + site'],['soc','out_social','o',0,1,'Social live shopping'],['mkt','out_cdn','o',0,2,'Marketplace streams'],['sign','out_cdn','o',0,3,'Feed to store signage system'],['arc','out_archive','o',0,4,'Content library']],
+ e:['h1>gw:NDI','h2>gw:NDI','m>gw','gw>sw','gw>am','cr>cg','cg>cv','cv>sw','lib>cl','cl>sw','gx>sw','sw>en','am>en','en>app','en>soc','en>mkt','en>sign','sw>rec','am>rec','rec>arc','rec>ai','ai>en']},
+{id:'town-hall',g:'Enterprise & public',nm:'Corporate town hall',s:'Hybrid all-hands with remote execs',
+ set:{house:'1080p59.94',up:200,target:3000,hours:2,tier:'enterprise',events:12,growth:15},
+ d:'A local AV switcher keeps the auditorium screens instant; the cloud production cuts room cameras with remote presenters, adds captions and translation, and streams to employees.',
+ n:[['cams','cam','s',0,0,'Auditorium cams'],['m','mic','s',0,1,'Presenter mics'],['sl','file','s',0,2,'Presenter slides'],['rsw','switcher','e',1,0,'Room AV switcher'],['gw','streamgw','e',0,1,'Office gateway'],
+  ['rx','remote','c',0,0,'Remote exec (video call)','720p59.94'],['cv','conv','c',0,1,'Up-convert'],['gx','gfx','c',0,2,'Lower thirds'],['sw','switcher','c',1,1,'Cloud switcher'],['cap','caption','c',2,0,'Captions + translation'],['en','enc','c',2,2,'Encoder'],
+  ['room','out_display','o',0,0,'Auditorium screens'],['cdn','out_cdn','o',0,1,'Employee portal'],['arc','out_archive','o',0,3,'On-demand replay']],
+ e:['cams>rsw:NDI','sl>rsw:NDI','m>rsw','sw>rsw','rsw>room','cams>gw:NDI','m>gw','sl>gw:NDI','gw>sw','rx>cv','cv>sw','gx>sw','sw>cap','cap>en','en>cdn','en>arc']},
+{id:'parliament',g:'Enterprise & public',nm:'Government / parliament',s:'Chamber coverage, bilingual',
+ set:{house:'1080i59.94',up:300,target:800,hours:10,tier:'broadcast',events:150,growth:5},
+ d:'Robotic chamber cameras on an automated mixer driven by the floor-mic system, floor audio with interpretation, bilingual captions, and a full public record.',
+ n:[['c1','cam','s',0,0,'Chamber cams 1-6','1080i59.94'],['c2','cam','s',0,1,'Committee room cams','1080p59.94'],['m','mic','s',0,2,'Floor mics + interpreters'],
+  ['cv','conv','e',0,1,'Format convert'],['io','edge2110','e',0,0,'Chamber edge I/O'],['sw','switcher','e',1,1,'Automated mixer'],['am','audiomix','e',1,2,'Audio + interpretation'],
+  ['cap','caption','c',0,1,'AI captions EN / FR'],['rec','rec','c',0,3,'Record of proceedings'],['en','enc','c',1,1,'Encoder'],
+  ['tx','out_tx','o',0,0,'Cable channel'],['cdn','out_cdn','o',0,1,'Public web stream'],['arc','out_archive','o',0,3,'Public archive']],
+ e:['c1>io','c2>cv','cv>io','m>io','io>sw','io>am','sw>cap!','am>cap!','cap>tx','cap>en','en>cdn','cap>rec','rec>arc']},
+{id:'campus',g:'Enterprise & public',nm:'Education / campus sports',s:'Student crews, conference streams',
+ set:{house:'1080p59.94',up:400,target:2000,hours:3,tier:'community',events:60,growth:15},
+ d:'Student-run coverage: a local switcher drives the stadium videoboard with no delay, while the same cameras go through a gateway to a cloud production for the conference stream.',
+ n:[['c1','cam','s',0,0,'Field cameras'],['c2','cam','s',0,1,'Student handheld','720p59.94'],['m','mic','s',0,2,'Announcer mics'],['cv','conv','e',0,1,'Up-convert'],['bsw','switcher','e',1,0,'Videoboard switcher'],['gw','streamgw','e',1,2,'Campus gateway'],
+  ['rp','replay','c',0,0,'Replay'],['gx','gfx','c',0,2,'Score graphics'],['sw','switcher','c',1,1,'Cloud switcher'],['en','enc','c',2,1,'Encoder'],
+  ['cdn','out_cdn','o',0,0,'Conference streaming'],['board','out_display','o',0,2,'Stadium videoboard']],
+ e:['c1>bsw','c2>cv','cv>bsw','c1>gw','cv>gw','m>gw','bsw>board','gw>sw','gw>rp','rp>sw','gx>sw','sw>en','en>cdn']}
+];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let rejectMsg='',fit=true,openCk=null,applied='',S,sel=null,tab='checks',sim=false,hl=[],undo=[],R={};
+const KEY='gv-twin-v4';
+
+function qty(l){let m=l.match(/x(\d+)/);if(m)return +m[1];m=l.match(/(\d+)\s*-\s*(\d+)/);return m?(+m[2])-(+m[1])+1:1}
+function build(id){
+ const t=TPL.find(x=>x.id===id)||TPL[0];
+ if(t.st){const st=JSON.parse(JSON.stringify(t.st));st.tpl=t.id;st.set={...t.set};delete st.name;delete st.custom;return st}
+ const st={tpl:t.id,set:{...t.set},nodes:[],edges:[],seq:0};
+ t.n.forEach(([id,ty,l,c,r,label,fmt,ex],i)=>{st.nodes.push({...(ex||{}),id,t:ty,label,fmt:fmt||(T[ty].g==='src'&&!T[ty].au?t.set.house:undefined),ln:l==='o'?undefined:l,ord:r*10+c+i/100,q:qty(label),x:0,y:0})});
+ t.e.forEach(s=>{const m=s.match(/^(\w+)>(\w+)(?::(\w+))?(!)?$/);st.edges.push({id:'e'+(st.seq++),a:m[1],b:m[2],tr:m[3]||'auto',prot:!!m[4]})});
+ return st;
+}
+
+// Sample product catalogue. Prices are placeholders for illustration only.
+const CAT={
+ cam:[{v:'GV',p:'LDX 100 camera chain',cap:95000,hw:1},{v:'Third-party',p:'Sony system camera chain',cap:80000,hw:1},{v:'Third-party',p:'PTZ camera (NDI)',cap:12000,hw:1},{v:'Existing',p:'Customer-owned cameras',cap:0,hw:1}],
+ mic:[{v:'Partner',p:'Dante stagebox + mics',cap:9000,hw:1},{v:'Existing',p:'Customer-owned audio',cap:0,hw:1}],
+ file:[{v:'GV',p:'Framelight X',sub:2500},{v:'Third-party',p:'Cloud object storage',sub:400},{v:'Existing',p:'Customer media server',cap:0,hw:1}],
+ remote:[{v:'Partner',p:'TVU MediaMesh',sub:1200},{v:'Third-party',p:'LiveU contribution',sub:1200},{v:'Third-party',p:'Browser guest link',sub:150}],
+ edge2110:[{v:'GV',p:'AMPP Edge',cap:38000,hw:1},{v:'GV',p:'AMPP OS on customer servers',cap:16000,hw:1},{v:'Third-party',p:'Third-party IP gateway',cap:25000,hw:1}],
+ sdigw:[{v:'GV',p:'ACE-3901-GRID',cap:14000,hw:1},{v:'Third-party',p:'Third-party SDI/IP gateway',cap:12000,hw:1}],
+ streamgw:[{v:'GV',p:'AMPP Edge (stream I/O)',cap:38000,hw:1},{v:'GV',p:'AMPP stream gateway app',hr:2},{v:'Third-party',p:'Haivision Makito encoder',cap:9000,hw:1},{v:'Third-party',p:'AWS Elemental MediaConnect',hr:1.5,cl:1}],
+ ndibr:[{v:'GV',p:'AMPP NDI I/O app',hr:1.5},{v:'Third-party',p:'NDI Bridge on local PC',cap:3000,hw:1}],
+ switcher:[{v:'GV',p:'Maverik X / K-Frame X',hr:45},{v:'GV',p:'K-Frame + Kayenne panel',cap:320000,hw:1},{v:'Third-party',p:'Ross Carbonite + panel',cap:180000,hw:1},{v:'Third-party',p:'Vizrt Vectar',sub:2500,hw:1}],
+ audiomix:[{v:'GV',p:'Audio Mixer X',hr:20},{v:'Partner',p:'Calrec ImPulseV',sub:3000},{v:'Third-party',p:'Lawo mc² console',cap:220000,hw:1}],
+ replay:[{v:'GV',p:'AMPP-hosted replay',hr:25},{v:'GV',p:'LiveTouch replay server',cap:120000,hw:1},{v:'Third-party',p:'EVS replay server',cap:150000,hw:1}],
+ gfx:[{v:'Partner',p:'Alliance graphics app',hr:12},{v:'Third-party',p:'Vizrt Viz Engine',cap:60000,hw:1},{v:'Third-party',p:'Singular.live',sub:800,cl:1}],
+ mv:[{v:'GV',p:'Kaleido-IP X',hr:8},{v:'GV',p:'Kaleido multiviewer',cap:30000,hw:1},{v:'Third-party',p:'Third-party multiviewer',cap:20000,hw:1}],
+ playout:[{v:'GV',p:'Playout X',hr:30},{v:'Third-party',p:'Imagine / Harmonic playout',sub:6000}],
+ clip:[{v:'GV',p:'AMPP clip player',hr:6},{v:'Third-party',p:'Third-party clip server',cap:40000,hw:1}],
+ rec:[{v:'GV',p:'Elastic Recorder X',hr:6},{v:'Third-party',p:'Third-party ingest server',cap:35000,hw:1}],
+ conv:[{v:'GV',p:'Alchemist Live X',hr:10},{v:'Third-party',p:'Converter card',cap:6000,hw:1}],
+ loc:[{v:'Partner',p:'Alliance AI dubbing + translation app',hr:40},{v:'Third-party',p:'Live interpreter service',hr:240,cl:1}],
+ caption:[{v:'Partner',p:'Alliance AI captioning app',hr:15},{v:'Third-party',p:'Live captioning service',hr:60}],
+ enc:[{v:'Partner',p:'Telestream in AMPP',hr:8},{v:'Third-party',p:'AWS Elemental MediaLive',hr:6,cl:1},{v:'Third-party',p:'Encoder appliance',cap:15000,hw:1}],
+ ai:[{v:'GV',p:'Framelight X AI tagging',sub:1500},{v:'Third-party',p:'AI clipping service',sub:2000,cl:1}]
+};
+const VC={GV:'#ffc13c',Partner:'#5fe0d6','Third-party':'#b5c2cc',Existing:'#8aa'};
+const VS={GV:'GV',Partner:'Partner','Third-party':'3rd party',Existing:'Owned'};
+const fitOpt=(o,l)=>!((o.hw&&l==='c')||(o.cl&&l!=='c'));
+function opt(n,pick){const os=CAT[n.t];if(!os)return null;if(pick)return pick(n,os);if(n.o!=null&&os[n.o])return os[n.o];if(n.t==='cam'&&['community','enterprise'].includes(S.set.tier))return os[2];const l=lane(n);return os.find(o=>fitOpt(o,l))||os[0]}
+const k$=v=>v>=1e6?'$'+(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e3?'$'+Math.round(v/1e3)+'k':'$'+Math.round(v);
+const priceTxt=o=>[o.cap?k$(o.cap)+' capex':'',o.sub?k$(o.sub)+'/month':'',o.hr?(ampp(o)?`AMPP $${o.hr}/h or ${k$(moOf(o))}/month licence`:'$'+o.hr+'/h running'):'',(!o.cap&&!o.sub&&!o.hr)?'no new cost':''].filter(Boolean).join(' + ');
+const SRV=12000; // on-prem server share for each software app instance (placeholder)
+// AMPP commercial model (placeholders): every AMPP app (GV or Alliance partner, billed through the tenancy) runs either
+// hourly pay-as-you-go or on a monthly licence (check-in / check-out); commit credits discount the whole tenancy bill;
+// a fixed-term commit can be prepaid so the customer can capitalise it.
+const ampp=o=>!!o.hr&&!o.cl&&(o.v==='GV'||o.v==='Partner');
+const moOf=o=>o.mo||Math.round(o.hr*160/50)*50; // monthly licence ~ 160 running hours
+const COMMIT={0:{n:'No commit',d:0},1:{n:'1-year commit',d:.10},3:{n:'3-year commit',d:.20}};
+const comm=()=>COMMIT[S.set.commit]||COMMIT[0];
+const capz=()=>!!S.set.capz&&+S.set.commit===3;
+// ---------- platform: compute plan, App Store packages (all illustrative)
+const GPU=new Set(['switcher','gfx','replay','conv','loc']);
+const need=n=>{const k=(n.red?2:1)*(n.q||1),r=T[n.t].r||1;return {cpu:Math.max(2,Math.round(r*4))*k,gpu:GPU.has(n.t)?k:0,inst:k}};
+const EDGE={cpu:48,gpu:2};
+const REGIONS=['North America East','North America West','South America','Europe West','UK','Middle East','Asia Pacific'];
+function plan(){
+ const sw=n=>{const o=opt(n);return o&&!o.hw&&!o.cl&&o.v!=='Existing'&&(T[n.t].g==='app'||T[n.t].g==='io')};
+ const cl=S.nodes.filter(n=>sw(n)&&lane(n)==='c'),pr=S.nodes.filter(n=>sw(n)&&lane(n)!=='c');
+ const sum=a=>a.reduce((t,n)=>{const x=need(n);t.cpu+=x.cpu;t.gpu+=x.gpu;t.inst+=x.inst;return t},{cpu:0,gpu:0,inst:0});
+ const c=sum(cl),p=sum(pr),srvNeed=(p.cpu||p.gpu)?Math.max(Math.ceil(p.cpu/EDGE.cpu),Math.ceil(p.gpu/EDGE.gpu)):0;
+ const dev=S.nodes.filter(n=>T[n.t].g==='io'&&opt(n)&&opt(n).hw&&opt(n).v!=='Existing');
+ const pk=[...new Map(S.nodes.map(n=>opt(n)).filter(o=>o&&ampp(o)).map(o=>[o.p,o])).values()];
+ return {cl,pr,c,p,srvNeed,dev,pk};
+}
+const hsh=x=>[...x].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const pkg=o=>{const h=hsh(o.p);return {v:`${3+h%4}.${h%9}.${h%13}`,pub:o.v==='GV'?'Grass Valley':/Telestream/.test(o.p)?'Telestream':'AMPP Alliance partner'}};
+const inst=o=>!S.inst||S.inst.includes(o.p);
+function initTenancy(){const P=plan();S.inst=P.pk.map(o=>o.p);S.set.srv=P.srvNeed;S.set.region=S.set.region||'Europe West'}
+let depState='',depLog=[],depRun=false,sugs=[];
+const depSig=()=>JSON.stringify([S.nodes.map(n=>[n.id,n.t,n.ln,n.o,n.q,n.red]),S.edges.map(e=>[e.a,e.b,e.tr,e.prot]),S.set.region]);
+function costs(pick,allRed){
+ const s=S.set,YH=(+s.hours||1)*(+s.events||1),rows=[];let capex=0,fixed=0,usage=0,amL=0,amH=0,amM=0;
+ S.nodes.forEach(n=>{const o=opt(n,pick);if(!o)return;const k=(n.red||(allRed&&['app','io'].includes(T[n.t].g)))?2:1,q=(n.q||1)*k,l=lane(n);
+  const srv=(l!=='c'&&!o.hw&&!o.cl&&['app','io'].includes(T[n.t].g)&&o.v!=='Existing')?SRV*q:0,cx=(o.cap||0)*q+srv,sup=cx*.15,sb=(o.sub||0)*12*q,cc=(l==='c'&&!o.hw?(T[n.t].r||0)*YH*k:0);
+  let us=0,am=0,mode='';
+  if(ampp(o)){const lic=n.lic||S.set.lic||'auto',h=o.hr*YH*q,m=moOf(o)*12*q;mode=lic==='hourly'?'h':lic==='monthly'?'m':(m<h?'m':'h');am=mode==='m'?m:h;amH+=h;amM+=m}
+  else us=(o.hr||0)*YH*q;
+  capex+=cx;fixed+=sb+sup;usage+=us+cc;amL+=am;rows.push({n,o,q,cx,op:sup+sb+us+cc+am*(1-comm().d),am,mode})});
+ let eg=0,ln=0;S.edges.forEach(e=>{const a=N(e.a),b=N(e.b);if(!a||!b)return;const la=lane(a),lb=lane(b);if(la==='c'&&lb!=='c')eg+=mbps(e)*3600/8000*0.08*(e.prot?2:1);if(local(la)!==local(lb)&&TR[trOf(e)].wan&&trOf(e)!=='CLD')ln+=(e.prot?2:1)*1.2});
+ eg*=YH;ln*=YH;usage+=eg+ln;
+ const svc=Math.max(15000,capex*.12);capex+=svc;
+ const d=comm().d,am=amL*(1-d),pre=capz()?am*3:0;capex+=pre;
+ if(capz())rows.forEach(r=>{r.op-=r.am*(1-d)});
+ return {rows,capex,fixed,usage,eg,ln,svc,ampp:am,amList:amL,amH,amM,disc:amL*d,pre,opex:fixed+usage+(capz()?0:am),YH};
+}
+// spend per year: AMPP grows with use; a prepaid 3-year term covers year-1 volume, growth above it is billed as used
+function years(c,g){return [0,1,2,3,4].map(y=>{const gy=(1+g)**y,am=c.pre?(y<3?c.ampp*(gy-1):c.ampp*gy):c.ampp*gy;return {cap:y?0:c.capex,fx:c.fixed,us:c.usage*gy,am}})}
+function tco(c,g){return years(c,g).reduce((t,y)=>t+y.cap+y.fx+y.us+y.am,0)}
+const BANDS=[{k:'c',n:'Cloud (AMPP region)',d:'Elastic apps, pay as you go'},{k:'e',n:'On-prem edge',d:'AMPP OS on local compute'},{k:'s',n:'Venue / studio',d:'Cameras, mics, local displays'}];
+const HEAD=50;let G={};
+function layout(){
+ const ns=S.nodes,es=S.edges.filter(e=>N(e.a)&&N(e.b)),dep={};
+ const D=id=>{if(dep[id]!=null)return dep[id];dep[id]=0;const ins=es.filter(e=>e.b===id);dep[id]=ins.length?1+Math.max(...ins.map(e=>D(e.a))):0;return dep[id]};
+ const inner=ns.filter(n=>T[n.t].g!=='out');inner.forEach(n=>D(n.id));
+ inner.forEach(n=>{if(T[n.t].g!=='src'&&!es.some(e=>e.b===n.id)){const ts=es.filter(e=>e.a===n.id).map(e=>N(e.b)).filter(m=>T[m.t].g!=='out').map(m=>dep[m.id]);if(ts.length)dep[n.id]=Math.max(0,Math.min(...ts)-1)}});
+ const maxD=Math.max(0,...inner.map(n=>dep[n.id]));
+ const bands={};let y=0;
+ BANDS.forEach(B=>{let rows=0;for(let d=0;d<=maxD;d++)rows=Math.max(rows,inner.filter(n=>lane(n)===B.k&&dep[n.id]===d).length);bands[B.k]={...B,y0:y,h:HEAD+(rows?rows*RH+10:30)};y+=bands[B.k].h});
+ const bary=n=>{const ps=es.filter(e=>e.b===n.id).map(e=>N(e.a)).filter(m=>m._p);return ps.length?ps.reduce((a,m)=>a+m.y,0)/ps.length:1e6+n.ord};
+ ns.forEach(n=>n._p=false);
+ for(let d=0;d<=maxD;d++)BANDS.forEach(B=>{const col=inner.filter(n=>lane(n)===B.k&&dep[n.id]===d);col.forEach(n=>n._b=d?bary(n):n.ord);col.sort((a,b)=>a._b-b._b);col.forEach((n,i)=>{n.x=20+d*CW;n.y=bands[B.k].y0+HEAD+i*RH;n._p=true})});
+ const ox=20+(maxD+1)*CW+16,outs=ns.filter(n=>T[n.t].g==='out');
+ outs.forEach(n=>n._b=bary(n));outs.sort((a,b)=>a._b-b._b);
+ let py=HEAD-RH;outs.forEach(n=>{n.x=ox;n.y=Math.max(py+RH,Math.min(n._b<1e5?n._b:0,1e5),HEAD);py=n.y});
+ G={ox,W:ox+NW+24,H:Math.max(y,py+NH+20),b:bands};
+}
+const N=id=>S.nodes.find(n=>n.id===id);
+function lane(n){return T[n.t].g==='out'?'o':(n.ln||'c')}
+const local=l=>l==='s'||l==='e';
+
+function fmtOut(n,seen=new Set()){
+ if(n.fmt)return n.fmt;const ty=T[n.t];if(ty.au)return 'audio';
+ if(ty.inh&&!seen.has(n.id)){seen.add(n.id);const e=S.edges.find(e=>e.b===n.id);if(e&&N(e.a))return fmtOut(N(e.a),seen)}
+ return S.set.house;
+}
+function autoTr(e){
+ const a=N(e.a),b=N(e.b),la=lane(a),lb=lane(b),ta=T[a.t],tb=T[b.t];
+ if(la===lb&&la!=='o'){
+  if(la==='c')return (ta.g==='app'&&tb.g==='app')?'MXL':'CLD';
+  if(a.t==='ndibr'||b.t==='ndibr')return 'NDI';
+  if(a.t==='sdigw'||b.t==='sdigw')return 'SDI';
+  if(la==='e'&&ta.g==='app'&&tb.g==='app')return 'MXL';
+  return '2110';
+ }
+ if(lb==='o'){
+  if(b.t==='out_cdn')return 'HLS';if(b.t==='out_social')return 'RTMP';
+  if(local(la))return (b.t==='out_tx'&&fmtOut(a)==='audio')?'2110':(b.t==='out_tx'||b.t==='out_display'||b.t==='out_ops'||b.t==='out_archive'||b.t==='out_return')?'SDI':'SRT';
+  return 'SRT';
+ }
+ if(local(la)&&local(lb))return '2110';
+ return 'SRT';
+}
+const trOf=e=>e.tr==='auto'?autoTr(e):e.tr;
+function mbps(e){const t=TR[trOf(e)],f=fmtOut(N(e.a));return f==='audio'?t.au:/2160/.test(f)?t.uhd:t.hd}
+const alive=x=>!x.down||x.prot||x.red;
+
+function analyse(){
+ const out=[],nodes=S.nodes,edges=S.edges.filter(e=>N(e.a)&&N(e.b));
+ const inE=id=>edges.filter(e=>e.b===id),outE=id=>edges.filter(e=>e.a===id);
+ // WAN rule
+ const wanBad=edges.filter(e=>{const la=lane(N(e.a)),lb=lane(N(e.b));const cross=(local(la)&&lb==='c')||(la==='c'&&local(lb));return cross&&!TR[trOf(e)].wan});
+ wanBad.forEach(e=>out.push({l:'fail',t:`${TR[trOf(e)].n} can't cross the WAN`,p:`${N(e.a).label} → ${N(e.b).label} leaves the building. Use SRT, RIST or JPEG XS through a gateway, or keep both ends on the same side.`,ids:[e.id],fx:[{l:'Switch this link to SRT',d:'Compressed, about 20 Mbps, adds ~200 ms',f:()=>{e.tr='SRT'}},{l:'Switch to JPEG XS',d:'Near-lossless, ~250 Mbps, adds ~30 ms',f:()=>{e.tr='XS'}},{l:`Move ${N(e.b).label} on premises`,d:'Keeps the uncompressed signal local',f:()=>moveTo(N(e.b),'e')}]}));
+ // signal compatibility (fixable)
+ edges.forEach(e=>{const a=N(e.a),b=N(e.b),tr=trOf(e),la=lane(a),lb=lane(b);
+  if(fmtOut(a)==='audio'&&NEEDV[b.t])out.push({l:'fail',t:`${b.label} is fed audio only`,p:`${a.label} carries no video, and ${b.label} needs a picture.`,ids:[e.id],fx:[{l:'Remove this link',d:'Route the audio to a mixer, switcher or encoder instead',f:()=>{S.edges=S.edges.filter(x=>x!==e)}}]});
+  if(e.tr!=='auto'&&(tr==='HLS'||tr==='RTMP')&&lb!=='o')out.push({l:'fail',t:`${TR[tr].n} can't feed ${b.label}`,p:`${TR[tr].n} is a delivery format with seconds of delay; live production inputs need a contribution stream.`,ids:[e.id],fx:[{l:'Use the automatic transport',d:`Picks ${TR[autoTr(e)].n} for this link`,f:()=>{e.tr='auto'}}]});
+  if(e.tr!=='auto'&&tr!=='HLS'&&tr!=='RTMP'&&lb==='o'&&['out_cdn','out_social'].includes(b.t))out.push({l:'fail',t:`${b.label} needs ${b.t==='out_cdn'?'HLS / CMAF':'RTMP'}`,p:'Streaming platforms only ingest their own delivery formats.',ids:[e.id],fx:[{l:'Use the automatic transport',d:`Picks ${TR[autoTr(e)].n}`,f:()=>{e.tr='auto'}}]});
+  if(e.tr!=='auto'&&(((tr==='SDI'||tr==='2110'||tr==='NDI')&&la==='c'&&lb==='c')||(tr==='MXL'&&!(la===lb&&la!=='s'&&T[a.t].g==='app'&&T[b.t].g==='app'))))out.push({l:'fail',t:`${TR[tr].n} doesn't fit ${a.label} → ${b.label}`,p:tr==='MXL'?'MXL shares memory between apps on the same host, so both ends must be apps in the same place.':`${TR[tr].n} is a facility transport; inside a cloud region AMPP moves signals in-region.`,ids:[e.id],fx:[{l:'Use the automatic transport',d:`Picks ${TR[autoTr(e)].n}`,f:()=>{e.tr='auto'}}]});
+  if(['out_cdn','out_social'].includes(b.t)&&a.t!=='enc')out.push({l:'warn',t:`${b.label} has no encoder in front of it`,p:`${a.label} sends production-quality video; ${b.t==='out_cdn'?'a CDN needs an HLS / CMAF ladder':'social platforms need an RTMP stream'} made by an encoder.`,ids:[e.id],fx:[{l:'Insert an encoder / packager',d:'Adds one between them, in the same place as the sender',f:()=>insertBetween(e,'enc','Encoder / packager')}]});
+  if(b.t==='out_archive'&&!['rec','enc','replay'].includes(a.t))out.push({l:'warn',t:`${b.label} has nothing recording it`,p:`${a.label} sends a live signal; an archive needs a recorder to turn it into files.`,ids:[e.id],fx:[{l:'Insert a recorder',d:'Adds one between them',f:()=>insertBetween(e,'rec','Recorder')}]});
+ });
+ // uplink / downlink
+ let up=0,dn=0;edges.forEach(e=>{const la=lane(N(e.a)),lb=lane(N(e.b));if(local(la)&&!local(lb)&&TR[trOf(e)].wan)up+=mbps(e);if(la==='c'&&local(lb))dn+=mbps(e)});
+ const cap=+S.set.up||1,u=Math.max(up,dn)/cap;
+ out.push({l:u>1?'fail':u>.75?'warn':'ok',t:`Site connection ${Math.round(up)} up / ${Math.round(dn)} down of ${cap} Mbps`,p:u>1?'The site link is oversubscribed. Compress more (SRT, JPEG XS), move processing on premises, or order more bandwidth.':u>.75?'Over 75% busy: little headroom for a second camera or a protected path.':'Comfortable headroom on the site link.',ids:[],fx:u>.75?[{l:'Compress WAN links to SRT',d:'Turns JPEG XS and uncompressed hops into SRT',f:()=>edges.forEach(e=>{const la=lane(N(e.a)),lb=lane(N(e.b));if(local(la)!==local(lb)&&lb!=='o'&&trOf(e)!=='SRT')e.tr='SRT'})},{l:`Order a ${cap*2} Mbps connection`,d:'Doubles the site link',f:()=>{S.set.up=cap*2}}]:[]});
+ // latency per output
+ const lat={},path={};
+ function minLocal(oid){
+  const best={};
+  (function go(id,acc,seen,pth){if(seen.has(id))return;seen.add(id);const n=N(id);
+   if(T[n.t].g==='src'){if(lane(n)==='s'&&(!best[id]||acc<best[id][0]))best[id]=[acc,[id,...pth]];return}
+   inE(id).forEach(e=>go(e.a,acc+TR[trOf(e)].lat+(T[N(e.a).t].lat||0),new Set(seen),[e.id,id,...pth].filter((x,i,a)=>a.indexOf(x)===i)))})(oid,0,new Set(),[]);
+  const v=Object.values(best);if(!v.length)return [-1,[]];return v.reduce((a,b)=>b[0]>a[0]?b:a);
+ }
+ function walk(id,seen,lo){
+  if(seen.has(id))return [0,[]];seen.add(id);
+  const n=N(id),own=T[n.t].lat||0,ins=inE(id);if(lo&&T[n.t].g==='src'&&lane(n)!=='s')return [-1e9,[]];let best=ins.length?[-1e9,[]]:[0,[]];
+  ins.forEach(e=>{const [l,p]=walk(e.a,new Set(seen),lo);const v=l+TR[trOf(e)].lat;if(v>=best[0])best=[v,[...p,e.id]]});
+  return [best[0]+own,[...best[1],id]];
+ }
+ let prog=null;
+ nodes.filter(n=>T[n.t].g==='out').forEach(n=>{
+  const lo=n.lo||n.t==='out_display';let [l,p]=lo?minLocal(n.id):[-1,[]];if(l<0){[l,p]=walk(n.id,new Set())}lat[n.id]=l;path[n.id]=p;
+  const tg=n.tg||T[n.t].tg||(n.t==='out_archive'?null:+S.set.target);
+  if(n.t==='out_tx'||(!prog&&n.t!=='out_archive'))prog=prog&&prog.t==='out_tx'?prog:{n,l};
+  if(tg&&inE(n.id).length){
+   const lv=l>tg?(l>tg*1.5?'fail':'warn'):'ok';
+   if(lv!=='ok'||n.t==='out_tx'||n.t==='out_display'||n.t==='out_return')
+    out.push({l:lv,t:`${n.label}: ${fmtMs(l)} (target ${fmtMs(tg)})`,p:lv==='ok'?'Within target on the slowest path.':hintLat(n,p),ids:p,fx:lv==='ok'?[]:latFix(n,p,l)});
+  }
+ });
+ // formats
+ nodes.filter(n=>T[n.t].g==='src'&&n.fmt&&n.fmt!==S.set.house).forEach(src=>{
+  const hits=[];(function dfs(id,conv,seen){if(seen.has(id))return;seen.add(id);const n=N(id);if(T[n.t].au&&id!==src.id)return;if(n.t==='conv')conv=true;if(T[n.t].key&&!conv&&id!==src.id)hits.push(n);outE(id).forEach(e=>dfs(e.b,conv,new Set(seen)))})(src.id,false,new Set());
+  if(hits.length)out.push({l:'warn',t:`${src.label} is ${src.fmt}, house is ${S.set.house}`,p:`It reaches ${hits.map(h=>h.label).join(', ')} without a converter. Add one in the path, or confirm the receiving input converts it natively${/2160/.test(src.fmt)?' (UHD down-convert, HDR to SDR mapping)':/50/.test(src.fmt)!==/50/.test(S.set.house)?' (frame-rate conversion)':''}.`,ids:[src.id,...hits.map(h=>h.id)],fx:[{l:`Insert a converter after ${src.label}`,d:`Converts to ${S.set.house} before anything else sees it`,f:()=>addConv(src)},{l:`Set ${src.label} to ${S.set.house}`,d:'If the camera can simply be reconfigured',f:()=>{src.fmt=S.set.house}}]});
+ });
+ // redundancy
+ if(S.set.tier==='broadcast'){
+  const crit=new Set();nodes.filter(n=>n.t==='out_tx'||n.t==='out_return').forEach(o=>(function up(id,seen){if(seen.has(id))return;seen.add(id);inE(id).forEach(e=>{crit.add(e.id);up(e.a,seen)})})(o.id,new Set()));
+  const wan=edges.filter(e=>{const la=lane(N(e.a)),lb=lane(N(e.b));return crit.has(e.id)&&local(la)!==local(lb)&&lb!=='o'&&!e.prot});
+  if(wan.length)out.push({l:'warn',t:`${wan.length} on-air WAN link${wan.length>1?'s':''} without a protected path`,p:'These links carry transmission or return feeds. Turn on dual-path protection (ST 2022-7 style or bonded SRT) so a carrier hit does not take the show off air.',ids:wan.map(e=>e.id),fx:[{l:'Protect all WAN links',d:'Dual path on each; doubles their bandwidth and link cost',f:()=>wan.forEach(e=>e.prot=true)}]});
+  const spof=nodes.filter(n=>T[n.t].spof&&!n.red);
+  if(spof.length)out.push({l:'warn',t:`Single point of failure: ${spof.map(n=>n.label).join(', ')}`,p:'Run a 1+1 instance. In the cloud that is a second app instance, not a second chassis.',ids:spof.map(n=>n.id),fx:[{l:'Run 1+1 on these apps',d:'Hot standby; doubles their compute cost',f:()=>spof.forEach(n=>n.red=true)}]});
+ }
+ // dangling
+ nodes.forEach(n=>{const g=T[n.t].g;if((g!=='src'&&!T[n.t].gen&&!inE(n.id).length)||(g!=='out'&&!outE(n.id).length))out.push({l:'warn',t:`${n.label} is not fully connected`,p:g==='src'?'This source goes nowhere.':'Nothing feeds this, or it feeds nothing.',ids:[n.id],fx:[{l:'Delete it',d:'Remove the box and its links',f:()=>{S.nodes=S.nodes.filter(x=>x!==n);S.edges=S.edges.filter(x=>x.a!==n.id&&x.b!==n.id)}}]})});
+ // faults
+ const st={};
+ const srcs=(id,mode,seen=new Set())=>{const r=new Set();if(seen.has(id))return r;seen.add(id);const n=N(id);
+  const ok=x=>mode==='all'?true:mode==='strict'?!x.down:alive(x);if(!ok(n))return r;
+  const ins=inE(id);if(T[n.t].g==='src'||(T[n.t].gen&&!ins.length)){r.add(id);return r}
+  ins.forEach(e=>{if(ok(e))srcs(e.a,mode,new Set(seen)).forEach(x=>r.add(x))});return r};
+ const anyDown=nodes.some(n=>n.down)||edges.some(e=>e.down),lost={};
+ nodes.filter(n=>T[n.t].g==='out').forEach(n=>{const all=srcs(n.id,'all'),lv=srcs(n.id,'live'),sx=srcs(n.id,'strict');
+  lost[n.id]=[...all].filter(x=>!lv.has(x));
+  const real=x=>[...x].some(i=>T[N(i).t].g==='src');st[n.id]=!all.size?'on':(!lv.size||(real(all)&&!real(lv)))?'off':lv.size<all.size?'deg':sx.size<all.size?'fo':'on'});
+ if(anyDown){
+  const by=k=>nodes.filter(n=>st[n.id]===k),off=by('off'),deg=by('deg'),fo=by('fo');
+  const what=[...nodes.filter(n=>n.down).map(n=>n.label),...edges.filter(e=>e.down).map(e=>`${N(e.a).label} → ${N(e.b).label}`)].join(', ');
+  const lostS=[...new Set(deg.flatMap(n=>lost[n.id]))].map(id=>N(id).label);
+  let msg=`Failed: ${what}.`;
+  if(off.length)msg+=` Off air: ${off.map(n=>n.label).join(', ')}.`;
+  if(deg.length)msg+=` Still on air but missing ${lostS.join(', ')}: ${deg.map(n=>n.label).join(', ')}.`;
+  if(fo.length)msg+=` Protection kept ${fo.map(n=>n.label).join(', ')} whole.`;
+  if(!off.length&&!deg.length&&!fo.length)msg+=' No output depended on it.';
+  out.unshift({l:off.length?'fail':deg.length?'warn':'ok',t:off.length?`Fault: ${off.length} output${off.length>1?'s':''} off air`:deg.length?`Fault: ${deg.length} output${deg.length>1?'s':''} degraded`:'Fault absorbed',p:msg,ids:[...off,...deg].map(n=>n.id).concat(nodes.filter(n=>n.down).map(n=>n.id),edges.filter(e=>e.down).map(e=>e.id)),fx:[...(off.length||deg.length?[{l:'Protect what failed',d:'Make the failed boxes 1+1 and links dual path, then re-test',f:()=>{nodes.filter(n=>n.down).forEach(n=>n.red=true);edges.filter(e=>e.down).forEach(e=>e.prot=true)}}]:[]),{l:'Restore everything',d:'Clear all injected faults',f:()=>{nodes.forEach(n=>delete n.down);edges.forEach(e=>delete e.down)}}]});
+ }
+ // platform: App Store packages and on-prem compute
+ if(!S.inst)S.inst=plan().pk.map(o=>o.p);if(S.set.srv==null)S.set.srv=plan().srvNeed;
+ const PL=plan(),ni=PL.pk.filter(o=>!inst(o)),hv=+S.set.srv||0;
+ if(ni.length)out.push({l:'warn',t:`${ni.length} app${ni.length>1?'s':''} not installed in this tenancy`,p:`${ni.map(o=>o.p).join(', ')} ${ni.length>1?'need':'needs'} installing from the AMPP App Store before this can be deployed.`,ids:nodes.filter(n=>ni.includes(opt(n))).map(n=>n.id),fx:[{l:'Install from the App Store',d:'Adds the packages to this tenancy',f:()=>{ni.forEach(o=>S.inst.push(o.p))}}]});
+ if(PL.srvNeed>hv)out.push({l:'fail',t:`On-prem compute: needs ${PL.srvNeed} Edge server${PL.srvNeed>1?'s':''}, tenancy has ${hv}`,p:`Apps on premises need ${PL.p.cpu} vCPU and ${PL.p.gpu} GPU; each AMPP Edge server gives ${EDGE.cpu} vCPU and ${EDGE.gpu} GPU. Register more servers, or move apps to the cloud.`,ids:PL.pr.map(n=>n.id),
+  fx:[{l:`Register ${PL.srvNeed-hv} more Edge server${PL.srvNeed-hv>1?'s':''}`,d:'Adds compute to Resource Manager',f:()=>{S.set.srv=PL.srvNeed}},...(PL.pr.some(n=>T[n.t].g==='app')?[{l:'Move on-prem apps to the cloud',d:`Elastic compute in AMPP ${S.set.region||'Europe West'}`,f:()=>PL.pr.forEach(n=>{if(T[n.t].g==='app'){n.ln='c';refit(n,'c')}})}]:[])]});
+ // cost
+ nodes.forEach(n=>{const o=opt(n),l=lane(n);if(o&&!fitOpt(o,l)){const alt=CAT[n.t].findIndex(x=>fitOpt(x,l));
+  out.push({l:'fail',t:`${o.p} can't run ${o.hw?'in the cloud':'on premises'}`,p:`${n.label} is set to ${o.p}, which is ${o.hw?'hardware or on-prem software':'a cloud-only service'}, but it sits in the ${l==='c'?'cloud':'on-prem'} band.`,ids:[n.id],
+   fx:[{l:o.hw?'Move it on premises':'Move it to the cloud',d:'Keep the product, change where it runs',f:()=>{n.ln=o.hw?'e':'c'}},...(alt>=0?[{l:`Switch to ${CAT[n.t][alt].p}`,d:priceTxt(CAT[n.t][alt]),f:()=>{n.o=alt}}]:[])]})}});
+ const c=costs();
+ const order={fail:0,warn:1,ok:2};out.sort((a,b)=>order[a.l]-order[b.l]);
+ R={checks:out,lat,path,st,cost:c,up,dn,prog};
+}
+const fmtMs=m=>m>=1000?(m/1000).toFixed(m>=10000?0:1)+' s':Math.round(m)+' ms';
+function moveTo(n,k){n.ln=k}
+function bandAt(y){const b=BANDS.find(B=>y<G.b[B.k].y0+G.b[B.k].h);return b?b.k:'s'}
+const NEEDV={replay:'Replay',gfx:'Graphics',conv:'a converter',ai:'AI highlights',clip:'a clip player'};
+function reaches(from,to){const seen=new Set(),st=[from];while(st.length){const x=st.pop();if(x===to)return true;if(seen.has(x))continue;seen.add(x);S.edges.forEach(e=>{if(e.a===x)st.push(e.b)})}return false}
+// Hard rules: a connection that can never carry a usable signal is refused, with the reason.
+function linkWhy(aid,bid){
+ const a=N(aid),b=N(bid);if(!a||!b)return 'That box no longer exists.';
+ if(aid===bid)return 'A box cannot feed itself.';
+ if(T[a.t].g==='out')return `${a.label} is a delivery endpoint; nothing comes out of it.`;
+ if(T[b.t].g==='src')return `${b.label} is a source; it has no inputs.`;
+ if(S.edges.some(e=>e.a===aid&&e.b===bid))return 'These boxes are already connected.';
+ if(reaches(bid,aid))return `${b.label} already feeds ${a.label}, so this would loop the signal back on itself.`;
+ if(fmtOut(a)==='audio'&&NEEDV[b.t])return `${a.label} carries audio only, and ${b.label} needs video. Route audio to an audio mixer, switcher, encoder or recorder instead.`;
+ return '';
+}
+function canLink(a,b){return !linkWhy(a,b)}
+function insertBetween(e,t,label){const a=N(e.a),id=t+(S.seq++);S.nodes.push({id,t,label,ln:lane(a)==='s'?'e':lane(a),ord:a.ord||0,x:0,y:0});S.edges.push({id:'e'+(S.seq++),a:e.a,b:id,tr:'auto',prot:false});e.a=id;e.tr='auto'}
+// ---------- placement comparison (idea 2)
+const FIXED_IO=['edge2110','sdigw'];
+function refit(n,l){const o=opt(n);if(!o||fitOpt(o,l))return;const os=CAT[n.t];let i=os.findIndex(x=>x.v===o.v&&x.v!=='Existing'&&fitOpt(x,l));if(i<0)i=os.findIndex(x=>x.v!=='Existing'&&fitOpt(x,l));if(i>=0)n.o=i}
+function evalState(st){const keepS=S,keepR=R;S=st;try{S.set.srv=Math.max(+S.set.srv||0,plan().srvNeed);analyse();const r=R,g=(+S.set.growth||0)/100,pr=r.prog,tg=pr?(T[pr.n.t].tg||+S.set.target):0;
+ return {capex:r.cost.capex,opex:r.cost.opex,tco:tco(r.cost,g),lat:pr?pr.l:0,tg,latN:pr?pr.n.label:'',up:r.up/(+S.set.up||1),fails:r.checks.filter(c=>c.l==='fail').length,warns:r.checks.filter(c=>c.l==='warn').length}}
+ finally{S=keepS;R=keepR}}
+const cloneS=()=>{const c=JSON.parse(JSON.stringify(S));c.nodes.forEach(n=>{delete n.down});c.edges.forEach(e=>{delete e.down});return c};
+function scenario(kind){const st=cloneS(),keep=S;S=st;
+ st.nodes.forEach(n=>{const g=T[n.t].g;if(g!=='app')return;
+  const l=kind==='cloud'?'c':kind==='prem'?'e':['switcher','audiomix','replay','mv'].includes(n.t)?'e':'c';n.ln=l;refit(n,l)});
+ S=keep;return st}
+let placeCache=null;
+// ---------- App Store tiles (Add tab)
+const APP={
+ cam:['Cameras and camera chains, from studio systems to PTZ.','M3 8h12v9H3zM15 11l5-3v9l-5-3zM6 8l1.5-2h3L12 8'],
+ mic:['Microphones and stageboxes, usually over Dante.','M9 3a3 3 0 016 0v7a3 3 0 01-6 0zM5 10a7 7 0 0014 0M12 17v4M8 21h8'],
+ file:['Clips, graphics and programmes stored as files.','M4 6h6l2 2h8v11H4zM4 10h16'],
+ remote:['Guests and contributors joining over the internet.','M12 4a8 8 0 100 16 8 8 0 000-16M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16'],
+ edge2110:['Brings SDI and ST 2110 signals from the building into AMPP.','M3 6h18v5H3zM3 13h18v5H3zM6 8.5h.01M6 15.5h.01M10 8.5h7M10 15.5h7'],
+ sdigw:['Converts SDI from existing equipment to IP and back.','M4 12h6M7 9l3 3-3 3M14 6h6v12h-6zM17 9v6'],
+ streamgw:['Sends and receives SRT, RIST and RTMP streams over the internet.','M4 16c3-6 13-6 16 0M7 13c2-3 8-3 10 0M12 18h.01M12 4v6'],
+ ndibr:['Connects NDI devices on the local network to AMPP.','M4 7h16v10H4zM8 11h.01M12 11h.01M16 11h.01M9 21h6M12 17v4'],
+ switcher:['Live production switcher: cuts, mixes, keys and effects across camera inputs.','M3 6h18v12H3zM7 10v4M11 10v4M15 10v4M19 10v4'],
+ audiomix:['Mixes microphones, music and returns into programme audio.','M6 4v16M12 4v16M18 4v16M4 14h4M10 8h4M16 12h4'],
+ replay:['Records every angle and plays back highlights and slow motion.','M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2'],
+ gfx:['Score bugs, lower thirds and branding over the programme.','M4 5h16v14H4zM4 15h16M8 18h5'],
+ mv:['Shows many sources on one screen with tallies and alarms.','M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z'],
+ playout:['Plays a channel to air from a schedule, with live breakouts.','M5 4l14 8-14 8zM3 21h18'],
+ clip:['Cues and plays clips and stings into the show.','M4 5h16v14H4zM10 9l5 3-5 3z'],
+ rec:['Records feeds to files for editing, compliance or archive.','M12 5a7 7 0 100 14 7 7 0 000-14M12 9a3 3 0 100 6 3 3 0 000-6'],
+ conv:['Changes format, frame rate or HDR mapping.','M4 8h12l-3-3M20 16H8l3 3'],
+ loc:['One show, many languages: AI dubbing, translated captions and regional graphics, each version delivered as its own output.','M4 5h8M8 3v2M5 5c1 4 4 7 7 8M11 5c-1 3-3 6-7 8M13 21l4-9 4 9M14.5 18h5'],
+ caption:['Live captions and translation from speech.','M3 6h18v12H3zM7 11h4M13 11h4M7 14h10'],
+ enc:['Encodes the programme into streaming formats (HLS, CMAF, RTMP).','M4 12h4l2-6 4 12 2-6h4'],
+ ai:['Finds and clips highlights automatically for social and archive.','M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM18 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'],
+ out_tx:['Hands the finished programme to the broadcast transmission chain.','M12 10v11M8 21h8M8.5 7.5a5 5 0 017 0M6 5a8.5 8.5 0 0112 0M12 10h.01'],
+ out_cdn:['Delivers to websites and apps through a CDN.','M7 18a4 4 0 010-8 6 6 0 0111.6 1.5A3.5 3.5 0 0118 18z'],
+ out_social:['Streams live to social platforms.','M5 5h14v10H9l-4 4zM9 10h.01M12 10h.01M15 10h.01'],
+ out_return:['Sends a programme or mix-minus feed back to the venue or partners.','M20 12H6l4-4M6 12l4 4M4 5v14'],
+ out_display:['Feeds screens at the venue: big screens, confidence and signage.','M3 5h18v11H3zM8 20h8M12 16v4'],
+ out_ops:['Monitors for operators wherever they are.','M3 4h18v12H3zM7 20h10M9 8l2 2 4-4'],
+ out_archive:['Keeps recordings in long-term storage.','M3 5h18v4H3zM5 9v10h14V9M10 13h4']
+};
+const SECT=[['Production apps',['switcher','audiomix','replay','gfx','mv','clip']],['Channels and delivery apps',['playout','enc','rec']],['Processing and AI apps',['conv','caption','loc','ai']],['I/O and gateways',['edge2110','sdigw','streamgw','ndibr']],['Sources',['cam','mic','file','remote']],['Destinations',['out_tx','out_cdn','out_social','out_return','out_display','out_ops','out_archive']]];
+const SCOL={app:'linear-gradient(135deg,#ffc13c,#f08a24)',io:'linear-gradient(135deg,#5fb8ff,#247297)',src:'linear-gradient(135deg,#8fd3c9,#0fa1a3)',out:'linear-gradient(135deg,#ff9fb8,#c2416b)'};
+let storeQ='';
+function storeTile(k){const ty=T[k],os=CAT[k]||[],am=os.find(ampp),pubs=[...new Set(os.filter(o=>o.v!=='Existing').map(o=>VS[o.v]))],a=APP[k]||['',ICON[ty.g]];
+ const from=am?`from $${Math.min(...os.filter(ampp).map(o=>o.hr))}/h`:os.length?(os.some(o=>o.cap)?'hardware or software':'subscription'):'built in';
+ const tip=`${a[0]}${os.length?` Options: ${os.filter(o=>o.v!=='Existing').map(o=>o.p).join(', ')}.`:''}`;
+ const n=S.nodes.filter(x=>x.t===k).length;
+ return `<button class="stile" data-add="${k}" data-desc="${esc(tip)}" aria-label="Add ${esc(ty.n)}. ${esc(tip)}"><span class="ai" style="background:${SCOL[ty.g]}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${a[1]}"/></svg>${am?'<i>AMPP</i>':''}</span><b>${esc(ty.n)}</b><small>${esc(pubs.join(' · ')||'Grass Valley')}</small><small class="pr">${esc(from)}</small>${n?`<em>${n} in use</em>`:''}<span class="get">+ Add</span></button>`}
+function usageTips(){const c=R.cost,tips=[],d=comm().d;
+ c.rows.filter(r=>r.am).forEach(r=>{const h=r.o.hr*c.YH*r.q,m=moOf(r.o)*12*r.q,alt=r.mode==='m'?h:m;if(alt<r.am*.97)tips.push({t:`Move ${r.n.label} to ${r.mode==='m'?'hourly':'a monthly licence'}`,d:`Saves ${k$((r.am-alt)*(1-d)/12)} a month at ${Math.round(c.YH/12)} hours a month`,f:()=>{r.n.lic=r.mode==='m'?'hourly':'monthly'}})});
+ const reach=id=>{const seen=new Set(),st=[id];while(st.length){const x=st.pop();if(seen.has(x))continue;seen.add(x);if(T[N(x).t].g==='out')return true;S.edges.filter(e=>e.a===x&&N(e.b)).forEach(e=>st.push(e.b))}return false};
+ S.nodes.filter(n=>T[n.t].g==='app'&&!reach(n.id)).forEach(n=>{const r=c.rows.find(x=>x.n===n);tips.push({t:`Release ${n.label}`,d:`It feeds no output${r&&r.op>1?`; saves ${k$(r.op/12)} a month`:''}`,f:()=>{S.nodes=S.nodes.filter(x=>x!==n);S.edges=S.edges.filter(x=>x.a!==n.id&&x.b!==n.id)}})});
+ const cm=+S.set.commit||0;if(cm<3&&c.amList>20000){const nx=cm?3:1;tips.push({t:`Move to a ${COMMIT[nx].n}`,d:`Saves about ${k$(c.amList*(COMMIT[nx].d-d))} a year on this tenancy`,f:()=>{S.set.commit=nx}})}
+ return tips}
+function runDeploy(){if(depRun)return;const P=plan(),reg=S.set.region||'Europe West',sig=depSig();
+ const steps=[`Reserve ${P.c.cpu} vCPU${P.c.gpu?` and ${P.c.gpu} GPU`:''} in AMPP ${reg}`,P.pr.length?`Schedule ${P.p.inst} instance${P.p.inst>1?'s':''} on ${P.srvNeed} Edge server${P.srvNeed>1?'s':''}`:'',`Pull ${P.pk.length} App Store package${P.pk.length>1?'s':''}`,P.dev.length?`Onboard ${P.dev.length} device${P.dev.length>1?'s':''}`:'',`Start ${P.c.inst+P.p.inst} app instance${P.c.inst+P.p.inst>1?'s':''}`,`Connect ${S.edges.length} flows`,'Health check: every output has signal'].filter(Boolean);
+ depRun=true;depLog=[];let i=0;const step=()=>{if(i)depLog[i-1].ok=true;if(i<steps.length){depLog.push({t:steps[i]});i++;if(tab==='dep')pane();setTimeout(step,450)}else{depRun=false;depState=sig;depLog.push({t:'Deployed',ok:true});if(tab==='dep')pane();flash('Deployment simulated')}};step()}
+function bomRows(rows){const m=new Map();rows.forEach(r=>{const k=r.o.v+'|'+r.o.p;let x=m.get(k);if(!x){x={o:r.o,q:0,cx:0,op:0,labels:[],ids:[]};m.set(k,x)}x.q+=r.q;x.cx+=r.cx;x.op+=r.op;x.labels.push(r.n.label+(r.q>1?` ×${r.q}`:''));x.ids.push(r.n.id)});return [...m.values()]}
+function placementPane(){
+ const base=evalState(cloneS());
+ const sc=[['As designed','Where each box sits now.',null],['Cloud first','Every AMPP app runs in the cloud region; I/O stays where it is.','cloud'],['On-prem first','Every AMPP app runs on local compute at the edge.','prem'],['Hybrid','Switching, audio, replay and multiviewing on premises for low latency; everything else in the cloud.','hybrid']]
+  .map(([nm,d,k])=>{const st=k?scenario(k):cloneS();return {nm,d,k,st,v:k?evalState(st):base}});
+ const best=sc.filter(x=>!x.v.fails).reduce((a,b)=>!a||b.v.tco<a.v.tco?b:a,null);
+ const dl=(v,b,f,lowGood=true)=>{const d=v-b;if(Math.abs(d)<1e-6)return '';const good=lowGood?d<0:d>0;return ` <small class="${good?'d-good':'d-bad'}">(${d>0?'+':'−'}${f(Math.abs(d))})</small>`};
+ const card=x=>`<div class="sc${x.k?'':' cur'}"><h4>${esc(x.nm)}${x===best?' · lowest 5-year cost that passes':''}</h4><p>${esc(x.d)}</p>
+  <dl><dt>Capital</dt><dd>${k$(x.v.capex)}${x.k?dl(x.v.capex,base.capex,k$):''}</dd><dt>Operating per year</dt><dd>${k$(x.v.opex)}${x.k?dl(x.v.opex,base.opex,k$):''}</dd><dt>5-year cost</dt><dd>${k$(x.v.tco)}${x.k?dl(x.v.tco,base.tco,k$):''}</dd>
+  <dt>${esc(x.v.latN||'Main output')} latency</dt><dd class="${x.v.lat>x.v.tg?'d-bad':''}">${fmtMs(x.v.lat)}${x.k?dl(x.v.lat,base.lat,fmtMs):''}</dd><dt>Site link use</dt><dd class="${x.v.up>1?'d-bad':''}">${Math.round(x.v.up*100)}%</dd><dt>Signal path checks</dt><dd class="${x.v.fails?'d-bad':''}">${x.v.fails?x.v.fails+' blocking':x.v.warns?x.v.warns+' to review':'All pass'}</dd></dl>
+  ${x.k?`<button class="btn" data-scen="${x.k}">Use this placement</button>`:''}</div>`;
+ // per-box moves
+ const moves=[];S.nodes.filter(n=>T[n.t].g==='app'||(T[n.t].g==='io'&&!FIXED_IO.includes(n.t))).forEach(n=>{['c','e'].filter(l=>l!==lane(n)).forEach(l=>{
+  const st=cloneS(),keep=S;S=st;const m=st.nodes.find(x=>x.id===n.id);m.ln=l;refit(m,l);S=keep;const v=evalState(st);
+  moves.push({n,l,v,st,dT:v.tco-base.tco,dL:v.lat-base.lat,newF:v.fails-base.fails})})});
+ moves.sort((a,b)=>(a.newF>0)-(b.newF>0)||a.dT-b.dT);
+ placeCache={sc,moves};
+ const BN={c:'the cloud',e:'on premises'};
+ const mv=moves.slice(0,8).map((m,i)=>`<div class="mv"><span><b>${esc(m.n.label)}</b> to ${BN[m.l]}</span><button class="btn" data-move="${i}">Move</button>
+  <small>5-year <span class="${m.dT<0?'d-good':m.dT>0?'d-bad':''}">${m.dT<0?'−':'+'}${k$(Math.abs(m.dT))}</span> · latency ${m.dL>0?'+':m.dL<0?'−':'±'}${fmtMs(Math.abs(m.dL))}${m.newF>0?` · <span class="d-bad">breaks ${m.newF} check${m.newF>1?'s':''}</span>`:''}</small></div>`).join('');
+ return `<h3>Where should it run?</h3><p class="sub">The same signal flow placed four ways. Products are re-picked where the current one can't run in the new place. Change shown against the current design.</p>
+ ${sc.map(card).join('')}
+ <h3 style="margin-top:18px">Single moves</h3><p class="sub">Move one box at a time, cheapest first. Moves that break a check are listed last.</p>${mv||'<p class="sub">Nothing here can move.</p>'}`;
+}
+function addConv(src){
+ const outs=S.edges.filter(e=>e.a===src.id),id='conv'+(S.seq++);
+ const c={id,t:'conv',label:`${/2160/.test(src.fmt)?'UHD down-convert':'Converter'}`,ln:lane(src)==='s'?'e':lane(src),ord:src.ord,x:0,y:0};S.nodes.push(c);
+ outs.forEach(e=>{e.a=id});S.edges.push({id:'e'+(S.seq++),a:src.id,b:id,tr:'auto',prot:false});
+}
+function latFix(n,p,l){
+ const es=p.map(id=>S.edges.find(e=>e.id===id)).filter(Boolean),fx=[];
+ const slow=es.filter(e=>['SRT','RIST'].includes(trOf(e)));
+ const cloudApps=p.map(N).filter(x=>x&&T[x.t].g==='app'&&lane(x)==='c');
+ if(n.t==='out_display'&&cloudApps.length)fx.push({l:`Move ${cloudApps.map(x=>x.label).join(', ')} on premises`,d:'Screens in the room get a local path; the cloud keeps the rest',f:()=>cloudApps.forEach(x=>moveTo(x,'e'))});
+ if(slow.length)fx.push({l:`Use JPEG XS on ${slow.length} long-haul hop${slow.length>1?'s':''}`,d:`Saves about ${slow.length*170} ms but needs ~250 Mbps each on the site link`,f:()=>slow.forEach(e=>{e.tr='XS'})});
+ if(n.t!=='out_display'&&cloudApps.length)fx.push({l:'Move the processing on premises',d:`Puts ${cloudApps.map(x=>x.label).join(', ')} on local compute`,f:()=>cloudApps.forEach(x=>moveTo(x,'e'))});
+ fx.push({l:`Relax the target to ${fmtMs(Math.ceil(l/50)*50)}`,d:'If this output can live with it',f:()=>{const v=Math.ceil(l/50)*50;if(T[n.t].tg)n.tg=v;else S.set.target=v}});
+ return fx;
+}
+function hintLat(n,p){
+ const wan=p.filter(id=>id.startsWith('e')&&S.edges.find(e=>e.id===id)&&TR[trOf(S.edges.find(e=>e.id===id))].lat>=150).length;
+ if(n.t==='out_display')return p.some(id=>N(id)&&T[N(id).t].g==='app'&&lane(N(id))==='c')?'Screens in the room need a local path: feed them from an on-prem switcher, not a round trip through the cloud.':'The room path is local now; the slowest input is a remote contributor arriving over the WAN.';
+ if(n.t==='out_return')return `${wan} long-haul hop${wan===1?'':'s'} on this path. Try JPEG XS for the return, or a smaller SRT latency buffer on a clean link.`;
+ return wan?`${wan} long-haul hop${wan===1?'':'s'} dominate this path. Fewer WAN crossings or JPEG XS would cut it.`:'Processing stages add up on this path.';
+}
+
+function draw(){
+ layout();const {W,H,ox}=G;
+ const sv=$('#cv');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#cvw').classList.toggle('fit',fit);if(fit){sv.style.width='';sv.style.height='';sv.setAttribute('preserveAspectRatio','xMidYMid meet')}else{sv.style.width=W+'px';sv.style.height=H+'px'}
+ const bg=BANDS.map((B,i)=>{const b=G.b[B.k],h=B.k==='s'?H-b.y0:b.h,[bn,bd]=[B.n,B.d];return `<rect data-band="${B.k}" x="0" y="${b.y0}" width="${ox-16}" height="${h}" fill="${i%2?'var(--lane2)':'var(--lane1)'}"/><text class="lane-t" x="20" y="${b.y0+24}">${esc(bn)}</text><text class="lane-s" x="20" y="${b.y0+41}">${esc(bd)}</text>`}).join('')+`<rect x="${ox-16}" y="0" width="${W-ox+16}" height="${H}" fill="#0a1b22"/><text class="lane-t" x="${ox}" y="24">Delivery &amp; monitoring</text><text class="lane-s" x="${ox}" y="41">Viewers, partners, operators</text>`;
+ const wy=G.b.e.y0;
+ const wan=`<line x1="0" y1="${wy}" x2="${ox-16}" y2="${wy}" stroke="#ffc13c" stroke-width="2" stroke-dasharray="3 6" opacity=".8"/>${`<text x="${ox-26}" y="${wy-6}" text-anchor="end" fill="#ffc13c" font-size="12" font-weight="700" font-family="Manrope">WAN · ${esc(S.set.up)} Mbps site link</text>`}`;
+ const hs=new Set(hl);
+ const eds=S.edges.filter(e=>N(e.a)&&N(e.b)).map(e=>{
+  const a=N(e.a),b=N(e.b),x1=a.x+NW,y1=a.y+NH/2,x2=b.x,y2=b.y+NH/2,dx=Math.max(50,Math.abs(x2-x1)/2);
+  const d=`M${x1} ${y1} C${x1+dx} ${y1} ${x2-dx} ${y2} ${x2} ${y2}`;
+  const tr=TR[trOf(e)],cls=`ed${e.down?' down':''}${sel&&sel.id===e.id?' sel':''}${hs.has(e.id)?' hl':''}`;
+  const mx=(x1+x2)/2,my=(y1+y2)/2,lbl=tr.n+(e.prot?' ×2':'')+(mbps(e)?` · ${mbps(e)>=1000?(mbps(e)/1000).toFixed(1)+'G':mbps(e)<1?mbps(e).toFixed(1)+'M':Math.round(mbps(e))+'M'}`:'');
+  const showPill=(sel&&(sel.id===e.id||sel.id===e.a||sel.id===e.b)||(local(lane(a))!==local(lane(b))&&Math.abs(x2-x1)>150)||hs.has(e.id));
+  const fl=sim&&alive(e)&&!(a.down&&!a.red)?`<circle class="flow" r="3.2"><animateMotion dur="${(1.2+Math.log10(tr.lat+1)*.6).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`:'';
+  return `<g data-edge="${e.id}"><path class="${cls}" d="${d}" stroke="${e.down&&!e.prot?'var(--red)':tr.c}"/>${fl}<path class="ehit" d="${d}"/>${showPill?`<g class="pill" transform="translate(${mx},${my})"><rect x="${-lbl.length*3.3-8}" y="-10" width="${lbl.length*6.6+16}" height="20" rx="10" stroke="${tr.c}"/><text text-anchor="middle" y="4" fill="${tr.c}">${esc(lbl)}</text></g>`:''}</g>`;
+ }).join('');
+ const nds=S.nodes.map(n=>{
+  const ty=T[n.t],l=lane(n),st=R.st[n.id];
+  const cls=`nd${sel&&sel.id===n.id?' sel':''}${n.down&&!n.red?' down':''}${sim&&st==='off'?' off':''}${sim&&st==='fo'?' fo':''}${sim&&st==='deg'?' deg':''}${hs.has(n.id)?' hl':''}`;
+  let sub=ty.n;
+  if(ty.g==='src')sub=fmtOut(n)==='audio'?'Audio':fmtOut(n);
+  else if(ty.g==='out')sub=R.lat[n.id]!=null&&S.edges.some(e=>e.b===n.id)?`${fmtMs(R.lat[n.id])}${sim?(st==='off'?' · OFF AIR':st==='deg'?' · degraded':st==='fo'?' · failed over':' · on air'):''}`:'Not fed';
+  else{const o=opt(n);sub=o?o.p:ty.n;if(n.red)sub+=' · 1+1'}
+  if(ty.g==='src'&&(n.q||1)>1)sub+=` · ×${n.q}`;
+  const ob=opt(n),badge=ob?`<text x="${NW-9}" y="16" text-anchor="end" font-size="10" font-weight="800" font-family="Manrope" fill="${VC[ob.v]}">${VS[ob.v]}</text>`:'';
+  if(n.down)sub=n.red?'Failed, standby took over':'FAILED';
+  const ip=ty.g!=='src'?`<circle class="port" cx="0" cy="${NH/2}" r="6"/>`:'',op=ty.g!=='out'?`<circle class="port" data-port="out" cx="${NW}" cy="${NH/2}" r="7"/>`:'';
+  const ic=ty.g==='app'&&l==='c'?'#ffc13c':ty.g==='app'?'#5fe0d6':ty.g==='io'?'#7cc7ff':ty.g==='out'?'#ff9fb8':'#cfe0e5';
+  return `<g class="${cls}" data-node="${n.id}" transform="translate(${n.x},${n.y})" data-tip="${esc(n.label)}" data-sub="${esc(sub)}"><rect class="b" width="${NW}" height="${NH}" rx="9"/><g transform="translate(10,${NH/2-11}) scale(1.05)" fill="none" stroke="${ic}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[ty.g]}"/></g><text class="l" x="36" y="27">${esc(clip(n.label,14))}</text><text class="s" x="36" y="43">${esc(clip(sub,20))}</text>${badge}${ip}${op}</g>`;
+ }).join('');
+ sv.innerHTML=bg+wan+`<g id="edges">${eds}</g><g>${nds}</g><path id="tmp" fill="none" stroke="#ffc13c" stroke-width="2" stroke-dasharray="5 4"/>`;
+}
+const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+
+// ======================= V2: guided six-step designer =======================
+fit=true;
+CAT.edge2110.push({v:'Existing',p:'Customer-owned AMPP Edge',cap:0,hw:1});
+CAT.sdigw.push({v:'Existing',p:'Customer-owned gateway',cap:0,hw:1});
+const V2KEY='gv-designer-v2b';
+const STEPS=[
+ {n:'Choose the application',s:'What you produce',q:'What are you producing?',l:'Pick the production that is closest to yours. Everything after this starts from it, and you can change any of it later.'},
+ {n:'About the job',s:'Scale, risk, what you own',q:'Tell us about the job',l:'Defaults come from similar productions. Change anything that is different for you. Nothing here needs broadcast engineering knowledge.'},
+ {n:'Confirm the workflow',s:'Apps and signal flow',q:'Is this the right workflow?',l:'Pick the bundle that fits, then check the flow. Click any box to open the App Store for that slot.'},
+ {n:'Choose where it runs',s:'Placement trade-offs',q:'What does each placement give you?',l:'The same workflow placed four ways. Each one trades cost, delay and dependence on your site link differently. The recommendation comes from your job details.'},
+ {n:'Choose a funding model',s:'For finance',q:'Which funding model fits?',l:'Share this with finance. The same design funded three ways: what it costs each month, the three-year total, the saving against pay as you go, and how it can be accounted for.'},
+ {n:'Bill of materials',s:'Software, hardware, cloud',q:'Your bill of materials',l:'Everything this design needs in one list: AMPP App Store software, hardware, cloud services and professional services. Export it, or send it to Salesforce to start a quote. Nothing is ordered from here.'},
+ {n:'Hand-off package',s:'Manifest and runbook',q:'Hand-off package for the platform team',l:'This tool does not deploy anything. It produces the package the platform team loads into AMPP Resource Manager and the other platform services, and a runbook in the order they will work.'}];
+const MKT=['Broadcast','Live venues','Enterprise & public'];
+const CRIT=[{k:'restart',n:'We can restart',d:'A short outage is annoying, not a disaster.'},{k:'important',n:'Important',d:'People notice. Recover in seconds.'},{k:'never',n:'Must never go off air',d:'On-air feeds need full protection.'}];
+const TRADE={as:{best:'You want the proven split for this kind of production.',give:'Possible savings from moving apps.',drop:'Cloud production stops; anything wired locally keeps running.'},hybrid:{best:'Operators and local screens are on site, and you want elastic cloud for delivery and extras.',give:'You own and maintain some Edge servers.',drop:'The show carries on locally; streams and remote contributors pause.'},cloud:{best:'You run few events a year, crews can work from anywhere, and there is nothing to rack.',give:'Local screens see about a second of delay, and everything rides the site link.',drop:'Production stops for everyone until it is back, unless you have a protected second link.'},prem:{best:'You run most days, need the lowest delay, or media must stay on site.',give:'Servers up front, and capacity is fixed at what you bought.',drop:'Production keeps running; only online delivery stops.'}};
+const PLACE=[{k:'as',n:'As designed',d:'Where the template puts each app.'},{k:'hybrid',n:'Hybrid',d:'Switching, audio, replay and multiviewers on premises; the rest in the cloud.'},{k:'cloud',n:'All cloud',d:'Every AMPP app in the cloud region. I/O stays on site.'},{k:'prem',n:'On premises',d:'Every AMPP app on your own Edge servers.'}];
+const PAY=[{k:'payg',n:'Pay as you go',d:'No commitment. Each app billed hourly or monthly as it runs.',commit:0,capz:false},{k:'c1',n:'1-year commit',d:'Commit credits for a year. 10% off the whole AMPP bill.',commit:1,capz:false},{k:'c3',n:'3-year prepaid term',d:'Prepay three years, 20% off, and book it as capital spend.',commit:3,capz:true}];
+const LEAD={cam:'8 weeks',edge2110:'4 weeks',sdigw:'3 weeks',streamgw:'4 weeks',mic:'2 weeks'};
+let W,toastT=0;
+const tplOf=id=>TPL.find(t=>t.id===id)||TPL[0];
+const clone=x=>JSON.parse(JSON.stringify(x));
+const mo=v=>(v>=1e5||v<1e3?k$(v):'$'+(v/1e3).toFixed(1)+'k')+'/mo';
+function freshW(){const t=TPL[0];return {step:1,max:1,mkt:t.g,prof:profFrom(t),built:null,base:null,place:'as',pay:'payg',approved:null,dry:null,handed:false,tab:'run'}}
+function profFrom(t){const s=t.set;return {tpl:t.id,events:s.events,hours:s.hours,up:s.up,crit:s.tier==='broadcast'?'never':s.tier==='venue'?'important':'restart',own:{acct:true,edge:0,cams:false,audio:false,gw:false}}}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
+function persist(){try{localStorage.setItem(V2KEY,JSON.stringify({W,S}))}catch(e){}}
+// apply the job profile to a design state
+function applyProf(st,p){const keep=S;S=st;try{const t=tplOf(st.tpl);
+ S.set.events=+p.events||1;S.set.hours=+p.hours||1;S.set.up=+p.up||1;
+ S.set.tier=p.crit==='never'?'broadcast':p.crit==='important'?'venue':(t.set.tier==='community'?'community':'enterprise');
+ S.set.lic='auto';S.set.srv=+p.own.edge||0;S.set.region=S.set.region||'Europe West';
+ const ex=k=>CAT[k].findIndex(o=>o.v==='Existing');
+ S.nodes.forEach(n=>{if((n.t==='cam'&&p.own.cams)||(n.t==='mic'&&p.own.audio)||((n.t==='sdigw'||n.t==='edge2110')&&p.own.gw))n.o=ex(n.t);
+  else if(['cam','mic','sdigw','edge2110'].includes(n.t)&&n.o!=null&&CAT[n.t][n.o]&&CAT[n.t][n.o].v==='Existing')delete n.o});
+ S.inst=p.own.acct?plan().pk.filter(o=>o.v==='GV'&&/X$|Playout X|Kaleido-IP X/.test(o.p)).map(o=>o.p):[];
+ return st}finally{S=keep}}
+function buildFor(id){const st=build(id);st.set.commit=0;st.set.capz=false;return applyProf(st,{...W.prof,tpl:id})}
+// which step a check belongs to
+const scopeOf=c=>/not installed/.test(c.t)?'order':/^Site connection|^On-prem compute|can't run in the cloud|can't run on premises|\(target /.test(c.t)?'place':'flow';
+const checksFor=k=>R.checks.filter(c=>scopeOf(c)===k&&c.l!=='ok');
+const fails=k=>checksFor(k).filter(c=>c.l==='fail').length;
+// ---------- rendering
+function render(){if(S)S.set.srv=Math.max(+W.prof.own.edge||0,plan().srvNeed);analyse();
+ const m=$('#main');m.className=W.step===3?'s2':'';
+ rail();summary();
+ $('#park').appendChild($('#cvw'));tipShow(null);
+ const f=[,s1,sJob,s2,s3,s4,s5,s6][W.step];const st=STEPS[W.step-1];
+ $('#dec').innerHTML=`<p class="kick">Step ${W.step} of 7 · ${esc(st.n)}</p><h2>${esc(st.q)}</h2><p class="lede">${esc(st.l)}</p>`+f()+`<p class="disc">${$('#disc').innerHTML}</p>`;
+ if(W.step===3){const h=$('#cvhost'),cw=$('#cvw');h.appendChild(cw);draw();const w=h.clientWidth||900;cw.style.height=Math.max(360,Math.min(720,w*G.H/G.W))+'px'}else{thumb()}
+ nav();persist();
+}
+function rail(){$('#rail').innerHTML=STEPS.map((s,i)=>{const k=i+1,cls=k===W.step?'cur':k<W.max||(k<=W.max&&k<W.step)?'done':'';return `<li><button data-go="${k}" class="${k===W.step?'cur':k<W.step||k<W.max?'done':''}" ${k>W.max?'disabled':''} aria-current="${k===W.step?'step':'false'}"><span class="num">${k<W.step||(k<W.max&&k!==W.step)?'✓':k}</span><span><b>${esc(s.n)}</b><small>${esc(s.s)}</small></span></button></li>`}).join('')}
+function summary(){const t=tplOf(S?S.tpl:W.prof.tpl);const it=[[1,'Job',esc(t.nm)]];
+ if(W.max>=3&&R.cost){const c=R.cost,scp=W.step<=3?['flow']:['flow','place'],cks=R.checks.filter(x=>scp.includes(scopeOf(x))),fl=cks.filter(x=>x.l==='fail').length,wn=cks.filter(x=>x.l==='warn').length;
+  it.push([3,'Status',fl?`${fl} to fix`:wn?`${wn} to review`:'Ready',fl?'bad':wn?'warn':'good']);
+  if(W.max>=4)it.push([4,'Runs',esc(PLACE.find(p=>p.k===W.place).n)+' · '+esc(S.set.region||'')]);
+  it.push([5,'Monthly',mo(c.opex/12)],[5,'Up front',k$(c.capex)]);
+  if(W.max>=5)it.push([5,'Funding',esc(PAY.find(p=>p.k===W.pay).n)]);}
+ $('#sum').innerHTML=it.map(([k,l,v,c])=>`<button data-go="${k}" ${k>W.max?'disabled':''}><small>${l}</small><b class="${c||''}">${v}</b></button>`).join('')}
+function thumb(){const hs={4:S.nodes.filter(n=>['app','io'].includes(T[n.t].g)).map(n=>n.id),5:S.nodes.filter(n=>opt(n)&&ampp(opt(n))).map(n=>n.id),6:S.nodes.filter(n=>{const o=opt(n);return o&&o.v!=='Existing'&&(o.cap||o.hr||o.sub)}).map(n=>n.id),7:S.nodes.map(n=>n.id),1:[],2:[]}[W.step]||[];
+ hl=hs;sel=null;draw();const cv=$('#cv'),th=$('#thumb');th.setAttribute('viewBox',cv.getAttribute('viewBox'));th.setAttribute('preserveAspectRatio','xMidYMid meet');th.innerHTML=cv.innerHTML;hl=[];
+ $('#thumbnote').textContent={1:'The starting workflow for this application. You can change every box in step 3.',2:'Built from the job you describe. You can change every box in step 3.',4:'Highlighted: the apps and I/O this placement moves.',5:'Highlighted: the AMPP apps you pay for by the hour or month.',6:'Highlighted: everything in the bill of materials. Owned items are left out.',7:'Everything in the package.'}[W.step]||''}
+function nav(){const b=$('#back'),n=$('#next'),m=$('#navmsg');b.disabled=W.step===1;b.style.visibility=W.step===1?'hidden':'visible';
+ let ok=true,msg='';
+ if(W.step===3){const f=fails('flow');ok=!f;msg=f?`Fix ${f} blocking problem${f>1?'s':''} in the workflow to continue.`:'The workflow passes its signal path checks.'}
+ if(W.step===4){const f=fails('place');ok=!f;msg=f?`Fix ${f} blocking problem${f>1?'s':''} with this placement to continue.`:`${PLACE.find(p=>p.k===W.place).n} selected. Next, choose a funding model.`}
+ if(W.step===7){n.style.visibility='hidden';msg='Hand the package to the platform team.'}else n.style.visibility='visible';
+ n.disabled=!ok;n.textContent=W.step<7?'Next: '+STEPS[W.step].n:'Next';m.textContent=msg;m.className='msg'+(ok?'':' bad')}
+// ---------- step 1
+function s1(){const p=W.prof,list=TPL.filter(t=>t.g===W.mkt);
+ return `<div class="seg" role="group" aria-label="Market">${MKT.map(g=>`<button data-mkt="${esc(g)}" aria-pressed="${W.mkt===g}">${esc(g)}</button>`).join('')}</div>
+ <div class="cards">${list.map(t=>`<button class="card" data-job="${t.id}" aria-pressed="${p.tpl===t.id}"><span class="k">${esc(t.nm)}</span><h4>${esc(t.s)}</h4></button>`).join('')}</div>`}
+function sJob(){const p=W.prof;
+ return `<div class="box" style="margin-top:0"><h3>About the job</h3><p class="sub">For ${esc(tplOf(p.tpl).nm.toLowerCase())}.</p>
+ <div class="grid2"><div class="fld"><label for="p-events">Events or shows a year</label><input id="p-events" type="number" min="1" value="${p.events}"></div>
+ <div class="fld"><label for="p-hours">Hours each</label><input id="p-hours" type="number" min="1" value="${p.hours}"></div>
+ <div class="fld"><label for="p-up">Internet link at the main site (Mbps)</label><input id="p-up" type="number" min="1" value="${p.up}"></div></div>
+ <p class="sub" style="margin:14px 0 6px;font-weight:700;color:var(--ink)">How bad would an outage be?</p>
+ <div class="crit">${CRIT.map(c=>`<button class="card" data-crit="${c.k}" aria-pressed="${p.crit===c.k}"><h4>${esc(c.n)}</h4><p>${esc(c.d)}</p></button>`).join('')}</div></div>
+ <div class="box"><h3>What you already have</h3><p class="sub">Owned items are reused and never ordered twice.</p>
+ <label class="chk"><input type="checkbox" id="o-acct"${p.own.acct?' checked':''}> An AMPP account, with some Grass Valley apps already installed</label>
+ <label class="chk"><input type="checkbox" id="o-cams"${p.own.cams?' checked':''}> Cameras we can reuse</label>
+ <label class="chk"><input type="checkbox" id="o-audio"${p.own.audio?' checked':''}> Microphones and audio stageboxes</label>
+ <label class="chk"><input type="checkbox" id="o-gw"${p.own.gw?' checked':''}> SDI or IP gateways and routers to connect to</label>
+ <div class="fld" style="max-width:260px;margin-top:6px"><label for="o-edge">AMPP Edge servers already registered</label><input id="o-edge" type="number" min="0" value="${p.own.edge}"></div></div>`}
+// ---------- step 2
+function bundleCard(t,cur){const st=t.id===S.tpl?clone(S):buildFor(t.id),keep=S;S=st;let napps=0,owned=0;S.nodes.forEach(n=>{if(['app','io','src'].includes(T[n.t].g)){napps++;const o=opt(n);if(o&&o.v==='Existing')owned++}});S=keep;const v=evalState(st);
+ return `<button class="card" data-bundle="${t.id}" aria-pressed="${cur}">${t.id===W.prof.tpl?'<span class="rec">Recommended</span>':''}<span class="k">${esc(t.nm)}</span><h4>${napps} items${owned?`, ${owned} already owned`:''}</h4><p>${esc(t.s)}</p><dl><dt>From</dt><dd>${mo(v.opex/12)}</dd></dl></button>`}
+function s2(){const alts=TPL.filter(t=>t.g===tplOf(W.prof.tpl).g&&t.id!==W.prof.tpl).slice(0,2);
+ const sb=[tplOf(W.prof.tpl),...alts].map(t=>bundleCard(t,t.id===S.tpl)).join('');
+ return `<div class="cards" style="margin-bottom:18px">${sb}</div>
+ <div class="ed2"><div><div class="edtools"><p class="sub">Drag a box between bands to move it. Drag from a box's right-hand dot to connect it. Click a box to choose its app.</p><button class="btn sm" id="undo"${undo.length?'':' disabled'}>Undo</button><button class="btn sm" id="reset">Reset to bundle</button></div><div id="cvhost"></div></div>
+ <div class="side" id="side">${side()}</div></div>`}
+function side(){const n=sel&&sel.k==='n'&&N(sel.id),e=sel&&sel.k==='e'&&S.edges.find(x=>x.id===sel.id);
+ if(n)return boxPanel(n);if(e)return linkPanel(e);
+ const ck=checksFor('flow');
+ return `<p class="scope">Whole workflow</p><h3>Signal path checks</h3>${ck.length?ck.map(c=>{const i=R.checks.indexOf(c),op=openCk===c.t;return `<div class="ck ${c.l}${op?' open':''}" data-ck="${i}" tabindex="0" role="button" aria-expanded="${op}"><span class="dot"></span><b>${esc(c.t)}</b><p>${esc(c.p)}</p>${op&&c.fx.length?`<div class="fx">${c.fx.map((f,j)=>`<button data-fx="${i}:${j}"><b>${esc(f.l)}</b><small>${esc(f.d)}</small></button>`).join('')}</div>`:''}</div>`}).join(''):'<div class="okmsg">✓ Every signal path checks out.</div>'}
+ <h3 style="margin-top:14px">Add from the App Store</h3><p class="sub" style="margin:0">GV and Alliance partner apps side by side. Hover for details.</p>
+ <div class="store">${SECT.map(([nm,ks])=>`<h5>${esc(nm)}</h5>`+ks.map(storeTile2).join('')).join('')}</div>`}
+const appIcon=(k)=>{const ty=T[k],a=APP[k]||['',ICON[ty.g]];return `<span class="ai" style="background:${SCOL[ty.g]}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${a[1]}"/></svg>${CAT[k]&&CAT[k].some(ampp)?'<i>AMPP</i>':''}</span>`};
+function storeTile2(k){const ty=T[k],os=CAT[k]||[],am=os.filter(ampp),pubs=[...new Set(os.filter(o=>o.v!=='Existing').map(o=>o.v==='GV'?'Grass Valley':o.v==='Partner'?'Alliance':'Third party'))],a=APP[k]||['',''];
+ const from=am.length?`from $${Math.min(...am.map(o=>o.hr))}/h`:os.length?(os.some(o=>o.cap)?'hardware or software':'subscription'):'built in';
+ const n=S.nodes.filter(x=>x.t===k).length,tip=`${a[0]}${os.length?' Choices: '+os.filter(o=>o.v!=='Existing').map(o=>o.p).join(', ')+'.':''}`;
+ return `<button class="stile" data-add="${k}" data-tip="${esc(ty.n)}" data-desc="${esc(tip)}" aria-label="Add ${esc(ty.n)}. ${esc(tip)}">${appIcon(k)}<b>${esc(ty.n)}</b><small>${esc(pubs.join(' · ')||'Grass Valley')}</small><small class="pr">${esc(from)}</small>${n?`<em class="use">${n} in use</em>`:''}</button>`}
+function boxPanel(n){const ty=T[n.t],l=lane(n),os=CAT[n.t]||[],cur=opt(n);
+ const tiles=os.map((o,i)=>{const ok=fitOpt(o,l),pub=o.v==='GV'?'Grass Valley':o.v==='Partner'?'Alliance partner':o.v==='Existing'?'You own this':'Third party';
+  const pr=o.v==='Existing'?'no new cost':ampp(o)?`$${o.hr}/h or ${mo(moOf(o))}`:priceTxt(o);
+  const badge=o.v==='Existing'?'<em class="own">Owned</em>':ampp(o)&&inst(o)?'<em class="ins">Installed</em>':'';
+  return `<button class="stile${ok?'':' nofit'}" data-opt="${i}" aria-pressed="${o===cur}" data-tip="${esc(o.p)}" data-desc="${esc(pub+'. '+pr+(ok?'':o.hw?'. Runs on premises only.':'. Cloud only.'))}">${appIcon(n.t)}<b>${esc(o.p)}</b><small>${esc(pub)}</small><small class="pr">${esc(pr)}</small>${badge}</button>`}).join('');
+ const ins=S.edges.filter(e=>e.b===n.id).map(e=>N(e.a).label),outs=S.edges.filter(e=>e.a===n.id).map(e=>N(e.b).label);
+ return `<p class="scope">Selected box · this item only</p><h3>${esc(n.label)}</h3><p class="sub" style="margin:0">${esc(ty.n)} · ${esc(GN[ty.g])}</p>
+ ${os.length?`<p class="sub" style="margin:10px 0 0;font-weight:700;color:var(--ink)">Apps that fit this slot</p><div class="slot">${tiles}</div>`:''}
+ <div class="fl2">${ty.g==='out'?'':`<div class="fld"><label for="i-lane">Runs in</label><select id="i-lane">${BANDS.map(B=>`<option value="${B.k}"${l===B.k?' selected':''}>${esc(B.n)}</option>`).join('')}</select></div>`}
+ ${ty.g!=='out'?`<div class="fld"><label for="i-q">Quantity</label><input id="i-q" type="number" min="1" value="${n.q||1}"></div>`:''}</div>
+ ${ty.g==='app'||ty.g==='io'?`<label class="chk"><input type="checkbox" id="i-red"${n.red?' checked':''}> Run 1+1 (hot standby)</label>`:''}
+ <p class="sub" style="margin:8px 0 0"><b>Takes signal from:</b> ${esc(ins.join(', ')||'nothing')}<br><b>Sends to:</b> ${esc(outs.join(', ')||'nothing')}</p>
+ <div class="row"><button class="btn sm" id="i-del">Delete box</button><button class="btn sm" id="i-close">Done</button></div>`}
+function linkPanel(e){const a=N(e.a),b=N(e.b),tr=TR[trOf(e)];
+ return `<p class="scope">Selected link · this item only</p><h3>${esc(a.label)} → ${esc(b.label)}</h3>
+ <div class="fld" style="margin-top:10px"><label for="i-tr">Transport</label><select id="i-tr"><option value="auto"${e.tr==='auto'?' selected':''}>Automatic (${TR[autoTr(e)].n})</option>${Object.entries(TR).map(([k,v])=>`<option value="${k}"${e.tr===k?' selected':''}>${v.n}</option>`).join('')}</select></div>
+ <label class="chk"><input type="checkbox" id="i-prot"${e.prot?' checked':''}> Protected (dual path)</label>
+ <p class="sub">${mbps(e)?Math.round(mbps(e))+' Mbps'+(e.prot?' ×2':''):'No network bandwidth (cable or in-memory)'} · adds ${fmtMs(tr.lat)}</p>
+ <div class="row"><button class="btn sm" id="i-del">Delete link</button><button class="btn sm" id="i-close">Done</button></div>`}
+// ---------- step 3
+let placeC=null;
+function placeStates(){const base=JSON.parse(W.base),own=+W.prof.own.edge||0,keep=S;
+ const out=PLACE.map(p=>{S=clone(base);const st=p.k==='as'?clone(base):scenario(p.k);S=st;st.set.region=keep.set.region;const need=plan().srvNeed;S=keep;const v=evalState(clone(st));return {...p,st,v,need,own}});
+ S=keep;const ok=out.filter(x=>!x.v.fails);const best=(ok.length?ok:out).reduce((a,b)=>b.v.tco<a.v.tco-1?b:a);best.rec=true;return out}
+function s3(){if(!placeC)placeC=placeStates();const cards=placeC.map(x=>{const v=x.v,lat=v.lat>v.tg;
+  const tr=TRADE[x.k]||{};return `<button class="card" data-place="${x.k}" aria-pressed="${W.place===x.k}">${x.rec?'<span class="rec">Recommended</span>':''}<h4>${esc(x.n)}</h4><p>${esc(x.d)}</p><div class="tro"><p><b>Best when</b>${esc(tr.best)}</p><p><b>You give up</b>${esc(tr.give)}</p><p><b>If the site link drops</b>${esc(tr.drop)}</p></div><dl class="sm">
+  <dt>Monthly</dt><dd>${mo(v.opex/12)}</dd><dt>Up front</dt><dd>${k$(v.capex)}</dd>
+  <dt>${esc(v.latN||'Main output')}</dt><dd class="${lat?'bad':''}">${fmtMs(v.lat)}</dd>
+  <dt>Site link</dt><dd class="${v.up>1?'bad':''}">${Math.round(v.up*100)}% used</dd>
+  <dt>Edge servers</dt><dd class="${x.need>x.own?'bad':''}">${x.need?`${x.need} needed${x.own?`, ${x.own} owned`:''}`:'None needed'}</dd>
+  <dt>Checks</dt><dd class="${v.fails?'bad':'good'}">${v.fails?v.fails+' blocking':v.warns?v.warns+' to review':'All pass'}</dd></dl></button>`}).join('');
+ const rc=placeC.find(x=>x.rec),cr=(CRIT.find(c=>c.k===W.prof.crit)||{}).n||'';
+ const why=rc?`<div class="whyrec"><b>Why ${esc(rc.n.toLowerCase())} is recommended</b>At ${S.set.events} events a year of ${S.set.hours} h${+W.prof.own.edge?`, with ${W.prof.own.edge} Edge server${+W.prof.own.edge>1?'s':''} already owned`:''}, it has the lowest five-year cost of the options that pass every check.${W.prof.crit==='never'&&rc.k!=='prem'?' You said an outage is not acceptable, so protect the site link (a second line or bonded cellular) whichever option you choose.':''}</div>`:'';
+ return `${why}<div class="cards">${cards}</div>
+ <div class="fld" style="max-width:300px;margin-top:16px"><label for="p-region">AMPP region for cloud apps</label><select id="p-region">${REGIONS.map(r=>`<option${r===S.set.region?' selected':''}>${r}</option>`).join('')}</select></div>
+ ${placeIssues()}${connPlan()}${capPlan()}`}
+function placeIssues(){const ck=checksFor('place');if(!ck.length)return '';
+ return `<div class="box"><h3>To sort out with this placement</h3><p class="sub">Pick a fix, or choose another placement.</p>${ck.map(c=>{const i=R.checks.indexOf(c);return `<div class="ck ${c.l} open"><span class="dot"></span><b>${esc(c.t)}</b><p>${esc(c.p)}</p>${c.fx.length?`<div class="fx">${c.fx.slice(0,3).map((f,j)=>`<button data-fx="${i}:${j}"><b>${esc(f.l)}</b><small>${esc(f.d)}</small></button>`).join('')}</div>`:''}</div>`}).join('')}</div>`}
+const BNM={s:'Venue',e:'On-prem edge',c:'Cloud',o:'Delivery'};
+function connPlan(){const es=S.edges.filter(e=>{const a=N(e.a),b=N(e.b);if(!a||!b)return false;const la=lane(a),lb=lane(b);return la!==lb||T[a.t].g==='io'||T[b.t].g==='io'});
+ const rows=es.map(e=>{const a=N(e.a),b=N(e.b),la=lane(a),lb=lane(b),tr=TR[trOf(e)],m=mbps(e),wan=(local(la)&&!local(lb))||(la==='c'&&local(lb));
+  return `<tr><td>${esc(a.label)} → ${esc(b.label)}<small>${BNM[la]} → ${BNM[lb]}${wan?' · over the site link':''}</small></td><td>${esc(tr.n)}${e.prot?' ×2':''}</td><td class="n">${m?Math.round(m*(e.prot?2:1)).toLocaleString()+' Mbps':'–'}</td></tr>`}).join('');
+ const up=R.up,dn=R.dn,cap=+S.set.up||1,u=Math.max(up,dn)/cap,trs=new Set(S.edges.map(trOf));
+ const notes=[];if(trs.has('2110'))notes.push('<b>ST 2110 on site:</b> needs PTP timing (a grandmaster clock), multicast on the media network, and switch capacity for uncompressed video.');
+ if(trs.has('SRT')||trs.has('RIST'))notes.push('<b>SRT / RIST over the internet:</b> outbound UDP ports on the site firewall; the AMPP System Manager holds the STUN/TURN servers.');
+ if(trs.has('XS'))notes.push('<b>JPEG XS:</b> near-lossless and low delay, but needs a dedicated, managed link.');
+ if(trs.has('NDI'))notes.push('<b>NDI:</b> stays on the local network; NDI bridges carry it further.');
+ if(S.nodes.some(n=>n.t==='sdigw'))notes.push('<b>Existing SDI equipment</b> connects through gateways that turn SDI into IP and back.');
+ return `<div class="box"><h3>How signals get in and out</h3><p class="sub">Every signal that enters or leaves the platform, how it travels, and what it needs from the network.</p>
+ <div class="kv"><div><small>Up to the platform</small><b>${Math.round(up)} Mbps</b></div><div><small>Back to site</small><b>${Math.round(dn)} Mbps</b></div><div><small>Site link</small><b>${cap} Mbps</b></div></div>
+ <div class="meter ${u>1?'bad':u>.75?'warn':''}"><i style="width:${Math.min(100,u*100)}%"></i></div><p class="sub" style="margin:0 0 10px">${u>1?'The site link is oversubscribed for this placement.':u>.75?`${Math.round(u*100)}% busy: little headroom.`:`${Math.round(u*100)}% busy: comfortable headroom.`}</p>
+ <table class="t"><thead><tr><th>Signal</th><th>Transport</th><th class="n">Bandwidth</th></tr></thead><tbody>${rows}</tbody></table>
+ ${notes.length?`<ul class="sub" style="margin:12px 0 0;padding-left:18px">${notes.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
+function capPlan(){const P=plan(),own=+W.prof.own.edge||0;
+ return `<div class="box"><h3>Capacity dry run</h3><p class="sub">What this placement asks of AMPP Resource Manager, checked before anyone orders.</p>
+ <div class="kv"><div><small>Cloud · ${esc(S.set.region)}</small><b>${P.c.cpu} vCPU${P.c.gpu?` · ${P.c.gpu} GPU`:''}</b></div><div><small>On premises</small><b>${P.p.cpu} vCPU${P.p.gpu?` · ${P.p.gpu} GPU`:''}</b></div><div><small>Edge servers</small><b>${P.srvNeed} needed · ${own} owned</b></div><div><small>App instances</small><b>${P.c.inst+P.p.inst}</b></div></div>
+ <p class="sub" style="margin:6px 0 0">${P.srvNeed>own?`${P.srvNeed-own} more AMPP Edge server${P.srvNeed-own>1?'s':''} would join the order. Each gives ${EDGE.cpu} vCPU and ${EDGE.gpu} GPU.`:P.srvNeed?'Your registered Edge servers can carry the on-prem apps.':'Nothing runs on premises, so no Edge servers are needed.'}</p></div>`}
+// ---------- step 4
+function payStates(){const keep={commit:S.set.commit,capz:S.set.capz},g=(+S.set.growth||0)/100;
+ const out=PAY.map(p=>{S.set.commit=p.commit;S.set.capz=p.capz;const c=costs();return {...p,c,mo:(c.opex)/12,up:c.capex,t5:tco(c,g),t3:years(c,g).slice(0,3).reduce((a,y)=>a+y.cap+y.fx+y.us+y.am,0)}});
+ S.set.commit=keep.commit;S.set.capz=keep.capz;const best=out.reduce((a,b)=>b.t5<a.t5?b:a);best.rec=true;return out}
+function s4(){const ps=payStates(),g=(+S.set.growth||0)/100,c=R.cost;
+ const own=(n,os)=>os.find(o=>o.hw&&o.v!=='Existing')||os[0],tr=costs(own),tT=tco(tr,g),tP=tco(c,g);
+ const cards=ps.map(x=>`<button class="card" data-pay="${x.k}" aria-pressed="${W.pay===x.k}">${x.rec?'<span class="rec">Recommended</span>':''}<h4>${esc(x.n)}</h4><p>${esc(x.d)}</p><dl><dt>Monthly</dt><dd>${mo(x.mo)}</dd><dt>Up front</dt><dd>${k$(x.up)}</dd><dt>3-year total</dt><dd>${k$(x.t3)}</dd><dt>Saves vs pay as you go</dt><dd class="${x.t3<ps[0].t3-1?'good':''}">${x.t3<ps[0].t3-1?k$(ps[0].t3-x.t3)+' over 3 years':'–'}</dd><dt>Accounting</dt><dd>${x.capz?'Prepay can be capitalised':'Operating expense'}</dd><dt>Budget</dt><dd>${x.commit?`Fixed for ${x.commit} year${x.commit>1?'s':''}`:'Varies with usage'}</dd></dl></button>`).join('');
+ const am=c.rows.filter(r=>r.am),YM=c.YH/12;
+ const mix=am.map(r=>{const h=r.o.hr*c.YH*r.q/12,m=moOf(r.o)*r.q;return `<tr><td>${esc(r.n.label)}<small>${esc(r.o.p)}${r.q>1?' ×'+r.q:''}</small></td><td class="n">${k$(h)}</td><td class="n">${k$(m)}</td><td>${r.mode==='m'?'Monthly licence':'Hourly'}${(r.n.lic)?' (set by you)':''}</td></tr>`}).join('');
+ const mx=Math.max(tP,tT,1),cx=Math.max(c.capex,tr.capex,1);
+ return `<div class="cards">${cards}</div>
+ <div class="box"><h3>Against a traditional build</h3><p class="sub">The same signal flow with owned hardware for every box that has a hardware option.</p>
+ <div class="bars"><div class="bar"><span>Up front - as selected</span><i style="width:${c.capex/cx*100}%"></i><em>${k$(c.capex)}</em></div><div class="bar tr"><span>Up front · traditional</span><i style="width:${tr.capex/cx*100}%"></i><em>${k$(tr.capex)}</em></div>
+ <div class="bar"><span>5 years - as selected</span><i style="width:${tP/mx*100}%"></i><em>${k$(tP)}</em></div><div class="bar tr"><span>5 years · traditional</span><i style="width:${tT/mx*100}%"></i><em>${k$(tT)}</em></div></div>
+ <p class="sub" style="margin:0">${tT>=tP?`Saves ${k$(tT-tP)} over five years`:`Costs ${k$(tP-tT)} more over five years`} and ${tr.capex>=c.capex?`${k$(tr.capex-c.capex)} less up front`:`${k$(c.capex-tr.capex)} more up front`}, at ${S.set.events} events a year growing ${S.set.growth}% a year.</p></div>
+ <details class="more"><summary>Why this licence mix? Show the details</summary>
+ <p class="sub">Each app runs about ${Math.round(YM)} hours a month (${S.set.events} events × ${S.set.hours} h). A monthly licence pays off above about 160 hours.</p>
+ ${mix?`<table class="t"><thead><tr><th>App</th><th class="n">Hourly / mo</th><th class="n">Monthly licence</th><th>Chosen</th></tr></thead><tbody>${mix}</tbody></table>`:'<p class="sub">No AMPP apps in this design.</p>'}
+ <table class="t" style="margin-top:14px"><thead><tr><th>Line</th><th class="n">Up front</th><th class="n">Per month</th></tr></thead><tbody>
+ <tr><td>AMPP apps<small>${esc(PAY.find(p=>p.k===W.pay).n)}${c.disc?`, ${k$(c.disc/12)}/mo discount`:''}</small></td><td class="n">${c.pre?k$(c.pre):'–'}</td><td class="n">${c.pre?'–':k$(c.ampp/12)}</td></tr>
+ <tr><td>Hardware and on-prem compute<small>Support at 15% a year</small></td><td class="n">${k$(c.capex-c.svc-c.pre)}</td><td class="n">${k$(c.rows.reduce((a,r)=>a+r.cx*.15,0)/12)}</td></tr>
+ <tr><td>Subscriptions and other services</td><td class="n">–</td><td class="n">${k$((c.fixed-c.rows.reduce((a,r)=>a+r.cx*.15,0))/12)}</td></tr>
+ <tr><td>Cloud compute<small>Separate from app prices</small></td><td class="n">–</td><td class="n">${k$((c.usage-c.eg-c.ln)/12)}</td></tr>
+ <tr><td>Cloud egress</td><td class="n">–</td><td class="n">${k$(c.eg/12)}</td></tr>
+ <tr><td>WAN transport</td><td class="n">–</td><td class="n">${k$(c.ln/12)}</td></tr>
+ <tr><td>Design and commissioning</td><td class="n">${k$(c.svc)}</td><td class="n">–</td></tr>
+ <tr class="tot"><td>Total</td><td class="n">${k$(c.capex)}</td><td class="n">${k$(c.opex/12)}</td></tr></tbody></table>
+ <p class="sub">Prices are placeholders from the sample price book.</p></details>`}
+// ---------- step 5
+function basket(){const c=R.cost,rows=bomRows(c.rows),apps=[],hw=[],sub=[],own=[];
+ rows.forEach(r=>{const o=r.o;if(o.v==='Existing'){own.push(r);return}if(ampp(o))apps.push(r);else if(o.hw||o.cap)hw.push(r);else sub.push(r)});
+ const P=plan(),extra=Math.max(0,P.srvNeed-(+W.prof.own.edge||0));return {apps,hw,sub,own,extra,c}}
+function bomLines(){const b=basket(),c=b.c,P=plan(),reg=S.set.region,L=[];
+ b.apps.forEach(r=>{const o=r.o,k=pkg(o),node=r.ids.map(N)[0],m=c.rows.find(x=>x.n===node);L.push({sec:'Software',item:o.p,det:`${o.v==='GV'?'Grass Valley':'Alliance partner'} · v${k.v} · ${m&&m.mode==='m'?'monthly':'hourly'} licence · ${r.labels.join(', ')}${inst(o)?' · already installed':''}`,q:r.q,up:0,mo:r.op/12})});
+ b.hw.forEach(r=>L.push({sec:'Hardware',item:r.o.p,det:`${r.labels.join(', ')} · lead time ${LEAD[r.ids.map(N)[0].t]||'6 weeks'}`,q:r.q,up:r.cx,mo:r.cx*.15/12}));
+ if(b.extra)L.push({sec:'Hardware',item:'AMPP Edge server',det:'Extra on-prem compute · lead time 4 weeks',q:b.extra,up:0,mo:0});
+ L.push({sec:'Cloud services',item:`Cloud compute in ${reg}`,det:`${P.c.cpu} vCPU${P.c.gpu?`, ${P.c.gpu} GPU`:''} while live · metered, separate from app prices`,q:1,up:0,mo:(c.usage-c.eg-c.ln)/12});
+ if(c.eg)L.push({sec:'Cloud services',item:'Cloud egress',det:'Outputs leaving the cloud · metered',q:1,up:0,mo:c.eg/12});
+ if(c.ln)L.push({sec:'Cloud services',item:'WAN transport',det:'Site link contribution · metered',q:1,up:0,mo:c.ln/12});
+ b.sub.forEach(r=>L.push({sec:'Cloud services',item:r.o.p,det:r.labels.join(', ')+' · subscription',q:r.q,up:0,mo:r.op/12}));
+ L.push({sec:'Professional services',item:'Design and commissioning',det:'Grass Valley or reseller services',q:1,up:c.svc,mo:0});
+ return {L,b,c}}
+async function flowPNG(){const keep=hl;hl=[];sel=null;draw();hl=keep;const src=$('#cv'),vb=src.viewBox.baseVal,sc=2,pad=24,head=56;
+ const cl=src.cloneNode(true),PR=['fill','stroke','stroke-width','stroke-dasharray','opacity','fill-opacity','stroke-opacity','font-family','font-size','font-weight','letter-spacing','text-anchor','dominant-baseline','visibility','display','paint-order','stroke-linecap','stroke-linejoin'];
+ const a=src.querySelectorAll('*'),b=cl.querySelectorAll('*');a.forEach((el,i)=>{const cs=getComputedStyle(el);b[i].setAttribute('style',PR.map(p=>{let v=cs.getPropertyValue(p);if(p==='font-family'&&!/sans-serif|system-ui/i.test(v))v=v+', system-ui, Helvetica, Arial, sans-serif';return p+':'+v}).join(';'))});
+ cl.setAttribute('xmlns','http://www.w3.org/2000/svg');cl.setAttribute('width',vb.width*sc);cl.setAttribute('height',vb.height*sc);
+ const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(cl));
+ const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
+ const c=document.createElement('canvas');c.width=vb.width*sc+pad*2;c.height=vb.height*sc+pad*2+head;const x=c.getContext('2d');
+ x.fillStyle='#112d38';x.fillRect(0,0,c.width,c.height);x.fillStyle='#fff';x.font='800 28px Manrope, system-ui, sans-serif';x.fillText(tplOf(S.tpl).nm,pad,pad+26);
+ x.fillStyle='#9fbcc5';x.font='500 18px Manrope, system-ui, sans-serif';x.textAlign='right';x.fillText(`${PLACE.find(p=>p.k===W.place).n} · ${S.set.region||''} · concept prototype, placeholder values`,c.width-pad,pad+24);x.textAlign='left';
+ x.drawImage(img,pad,pad+head);return await new Promise(r=>c.toBlob(r,'image/png'))}
+function bomCSV(){const {L}=bomLines(),q=x=>`"${String(x).replace(/"/g,'""')}"`;
+ return ['Section,Item,Detail,Qty,Up front (USD),Per month (USD)',...L.map(l=>[l.sec,l.item,l.det,l.q,Math.round(l.up),Math.round(l.mo)].map(q).join(','))].join('\n')+`\n\n"Design: ${tplOf(S.tpl).nm}. Funding: ${PAY.find(p=>p.k===W.pay).n}. Placeholder prices from a concept prototype; not a quote."`}
+function s5(){const {L,b,c}=bomLines(),secs=['Software','Hardware','Cloud services','Professional services'];
+ const tbl=sec=>{const ls=L.filter(l=>l.sec===sec);if(!ls.length)return '';const up=ls.reduce((a,l)=>a+l.up,0),m=ls.reduce((a,l)=>a+l.mo,0);
+  return `<div class="box"><h3>${sec}${sec==='Software'?' · AMPP App Store':''}</h3><table class="t"><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Up front</th><th class="n">Per month</th></tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(l.item)}<small>${esc(l.det)}</small></td><td class="n">${l.q}</td><td class="n">${l.up?k$(l.up):'–'}</td><td class="n">${l.mo?k$(l.mo):'–'}</td></tr>`).join('')}<tr class="tot"><td>Subtotal</td><td></td><td class="n">${up?k$(up):'–'}</td><td class="n">${m?k$(m):'–'}</td></tr></tbody></table></div>`};
+ return `<div class="kv" style="margin-bottom:6px"><div><small>Monthly</small><b>${mo(c.opex/12)}</b></div><div><small>Up front</small><b>${k$(c.capex)}</b></div><div><small>Funding</small><b>${esc(PAY.find(p=>p.k===W.pay).n)}</b></div><div><small>Lines</small><b>${L.length}</b></div></div>
+ <div class="row"><button class="btn pri" id="dlbom">Export the BOM (CSV)</button><button class="btn" id="dlimg">Export the flow diagram (PNG)</button><button class="btn" id="sfq">Send to Salesforce as a quote</button></div>
+ <p class="sub">Totals use the ${esc(PAY.find(p=>p.k===W.pay).n.toLowerCase())} model${c.disc?`, including ${k$(c.disc/12)}/mo of commit discount`:''}. Hardware per month is support at 15% a year.</p>
+ ${secs.map(tbl).join('')}
+ ${b.own.length?`<details class="more"><summary>Already owned: ${b.own.reduce((a,r)=>a+r.q,0)} items, not on the BOM</summary><p class="sub">${b.own.map(r=>esc(r.labels.join(', '))).join('; ')}</p></details>`:''}`}
+// ---------- step 6
+function manifest(){const P=plan(),reg=S.set.region,c=R.cost;let srv=0;const onEdge=n=>lane(n)!=='c';
+ return {manifestVersion:'0.1-concept',design:tplOf(S.tpl).nm,account:{region:reg},
+  compute:{cloud:{region:reg,vcpu:P.c.cpu,gpu:P.c.gpu},onPrem:{edgeServers:P.srvNeed,vcpu:P.p.cpu,gpu:P.p.gpu}},
+  packages:P.pk.map(o=>{const k=pkg(o);return {app:o.p,version:k.v,publisher:k.pub,install:!inst(o)}}),
+  workloads:S.nodes.filter(n=>{const o=opt(n);return o&&ampp(o)}).map(n=>{const o=opt(n),r=c.rows.find(x=>x.n===n);return {id:n.id,name:n.label,app:o.p,runsOn:onEdge(n)?'edge':'cloud:'+reg,instances:(n.q||1),standby:!!n.red,licence:r&&r.mode==='m'?'monthly':'hourly',settings:{format:fmtOut(n)}}}),
+  devices:S.nodes.filter(n=>['src','io'].includes(T[n.t].g)&&opt(n)&&opt(n).hw).map(n=>({id:n.id,name:n.label,product:opt(n).p,onboard:opt(n).v!=='Existing'?'after delivery':'now'})),
+  flows:S.edges.filter(e=>N(e.a)&&N(e.b)).map(e=>({from:e.a,to:e.b,transport:TR[trOf(e)].n,mbps:Math.round(mbps(e)),protected:!!e.prot})),
+  handOff:{'AMPP Resource Manager':'workloads and node assignments','AMPP App Store':'packages to install','AMPP System Manager':'account settings','AMPP Orchestration':'flows to route','GV Orbit':'outputs to monitor'}}}
+function runbook(){const P=plan(),b=basket(),reg=S.set.region,waitHw=b.hw.length||b.extra;
+ return [[`Install ${P.pk.filter(o=>!inst(o)).length} app${P.pk.filter(o=>!inst(o)).length===1?'':'s'} from the AMPP App Store`,`${P.pk.length} packages in total; the rest are already installed`,'App Store'],
+  [`Reserve ${P.c.cpu} vCPU${P.c.gpu?` and ${P.c.gpu} GPU`:''} in ${reg}`,'Cloud capacity for the cloud apps','Resource Manager'],
+  ...(P.srvNeed?[[`Register ${P.srvNeed} AMPP Edge server${P.srvNeed>1?'s':''} and assign ${P.p.inst} workload${P.p.inst>1?'s':''}`,b.extra?`${b.extra} arrive${b.extra>1?'':'s'} with the hardware order`:'Using servers you already own','Resource Manager',b.extra]]:[]),
+  ...(P.dev.length?[[`Onboard ${P.dev.length} device${P.dev.length>1?'s':''} (gateways and edge I/O)`,'Once delivered and racked','Resource Manager',P.dev.some(n=>opt(n).v!=='Existing')]]:[]),
+  [`Create ${S.nodes.filter(n=>opt(n)&&ampp(opt(n))).length} workloads with their settings`,'From the manifest, with 1+1 standby where set','Resource Manager'],
+  [`Route ${S.edges.length} flows`,'Transports and protection as designed','AMPP Orchestration'],
+  ['Add every output to monitoring','Alarms on signal loss and latency','GV Orbit'],
+  ['Sign-off: every output has signal','Run by the tenancy admin','Tenancy admin']].map(([t,d,who,wait])=>({t,d,who,wait:!!(wait&&waitHw)}))}
+function runbookMD(){return `# Runbook: ${tplOf(S.tpl).nm}\n\nRegion: ${S.set.region}. Concept prototype output with placeholder values.\n\n`+runbook().map((r,i)=>`${i+1}. ${r.t} (${r.who})${r.wait?' [waits for hardware delivery]':''}\n   ${r.d}`).join('\n')+'\n'}
+function s6(){const rb=runbook(),m=manifest(),tab=W.tab;
+ const steps=rb.map(s=>`<li><span>${esc(s.t)}<small>${esc(s.d)}</small></span><span class="who">${esc(s.who)}${s.wait?' · <span class="tag2 wait">waits for delivery</span>':''}</span></li>`).join('');
+ return `<div class="row" style="margin-top:0"><button class="btn pri" id="dlman">Download the manifest (JSON)</button><button class="btn" id="dlrun">Download the runbook</button></div>
+ <p class="sub">In the product, the manifest goes to the platform through its API. The JSON file is the fallback.</p>
+ <div class="tabs2" role="tablist"><button role="tab" data-tab="run" aria-selected="${tab!=='man'}">Runbook</button><button role="tab" data-tab="man" aria-selected="${tab==='man'}">Manifest</button></div>
+ ${tab!=='man'?`<p class="sub">Who does what, in order. Owners are the platform services and people that carry out each step.</p><ol class="steps">${steps}</ol>`:`<pre class="man">${esc(JSON.stringify(m,null,2))}</pre>`}
+ <details class="more"><summary>After go-live, in the platform</summary>${after()}</details>`}
+function after(){const c=R.cost,ev=+S.set.events||1,h=+S.set.hours||1,per=(c.amH*(1-comm().d)+(c.usage))/ev,nW=S.nodes.filter(n=>opt(n)&&ampp(opt(n))).length;
+ return `<div class="box"><h3>After go-live: your next event</h3><p class="sub">The design stays the source of truth. The platform runs each event from the hand-off package.</p>
+ <div class="kv"><div><small>Run time</small><b>${h} h</b></div><div><small>Cost of this event</small><b>${k$(per)}</b></div><div><small>Workloads</small><b>${nW}</b></div><div><small>Idle cost after release</small><b>$0</b></div></div>
+ <ul class="sub" style="padding-left:18px;margin:10px 0 0"><li><b>Schedule:</b> start every workload an hour before air, stop at the end.</li><li><b>Scale:</b> add a camera or a second copy for a busy weekend, with the same checks and a new price.</li><li><b>Release:</b> tear the workloads down when the event ends.</li><li><b>Compare:</b> actual usage from the AMPP Billing Portal against this proposal, with a better licence or commit suggested if it drifts.</li></ul></div>`}
+function applyPlace(x){const reg=S.set.region,pay=PAY.find(p=>p.k===W.pay);S=clone(x.st);S.set.region=reg;S.set.srv=+W.prof.own.edge||0;S.set.commit=pay.commit;S.set.capz=pay.capz;W.place=x.k;W.approved=null;W.dry=null;W.handed=false}
+// ---------- navigation and actions
+function go(k){if(k<1||k>7||k>W.max)return;if(W.step===3&&k>3)lockBase();W.step=k;sel=null;hl=[];openCk=null;render();window.scrollTo(0,0)}
+function lockBase(){const sig=JSON.stringify([S.nodes,S.edges]);if(W.built!==sig){W.base=JSON.stringify(S);W.built=sig;W.place='as';placeC=null;W.placeChosen=false;W.payChosen=false;W.approved=null;W.dry=null;W.handed=false}}
+function next(){if($('#next').disabled)return;
+ if(W.step===2||W.step===1&&(!S||S.tpl!==W.prof.tpl)){if(!S||S.tpl!==W.prof.tpl||W.dirty1){S=buildFor(W.prof.tpl);W.built=null;undo=[];W.approved=null;W.dry=null;W.handed=false;W.dirty1=false}}
+ if(W.step===3)lockBase();
+ if(W.step===3&&!W.placeChosen){placeC=placeStates();const x=placeC.find(p=>p.rec);applyPlace(x);W.placeChosen=true}
+ if(W.step===4&&!W.payChosen){const x=payStates().find(p=>p.rec);W.pay=x.k;S.set.commit=x.commit;S.set.capz=x.capz;W.payChosen=true}
+ W.max=Math.max(W.max,W.step+1);go(W.step+1)}
+document.addEventListener('click',ev=>{const t=ev.target;if(!t.closest)return;
+ const g=t.closest('[data-go]');if(g&&!g.disabled){go(+g.dataset.go);return}
+ if(t.id==='next'){next();return}if(t.id==='back'){go(W.step-1);return}
+ if(t.id==='restart'){if(W.step>1&&!confirmRestart)return askRestart();return}
+ if(t.id==='editFlow'){if(W.max>=3)go(3);else next();return}
+ const mk=t.closest('[data-mkt]');if(mk){W.mkt=mk.dataset.mkt;render();return}
+ const jb=t.closest('[data-job]');if(jb){const tp=tplOf(jb.dataset.job);W.prof=profFrom(tp);W.prof.own=W.ownKeep||W.prof.own;W.dirty1=true;W.max=1;render();return}
+ const cr=t.closest('[data-crit]');if(cr){W.prof.crit=cr.dataset.crit;W.dirty1=true;W.max=Math.min(W.max,2);render();return}
+ const bu=t.closest('[data-bundle]');if(bu){if(bu.dataset.bundle!==S.tpl){push();S=buildFor(bu.dataset.bundle);sel=null;W.built=null;W.max=3;toast('Switched to '+tplOf(S.tpl).nm)}render();return}
+ if(t.id==='undo'&&undo.length){S=JSON.parse(undo.pop());sel=null;render();return}
+ if(t.id==='reset'){push();S=buildFor(S.tpl);sel=null;render();return}
+ const pl=t.closest('[data-place]');if(pl){applyPlace(placeC.find(p=>p.k===pl.dataset.place));W.payChosen=false;render();return}
+ const py=t.closest('[data-pay]');if(py){const p=PAY.find(x=>x.k===py.dataset.pay);W.pay=p.k;S.set.commit=p.commit;S.set.capz=p.capz;W.approved=null;render();return}
+  const tb=t.closest('[data-tab]');if(tb){W.tab=tb.dataset.tab;render();return}
+ if(t.id==='dry'){W.dry={i:0,done:false};render();const n=runbook().length,tick=()=>{W.dry.i++;if(W.dry.i>=n){W.dry.done=true}render();if(!W.dry.done)setTimeout(tick,380)};setTimeout(tick,380);return}
+ if(t.id==='hand'){W.handed=true;toast('Deployment package handed off');render();return}
+ const dl=async(fn,data,okm)=>{const b=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(fn)?'application/json':/\.csv$/.test(fn)?'text/csv':'text/plain'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(okm)};
+ if(t.id==='dlimg'){(async()=>{try{const blob=await flowPNG();await dl('ampp-flow-'+S.tpl+'.png',blob,'Flow diagram saved')}catch(e){toast('Could not draw the diagram')}})();return}
+ if(t.id==='dlbom'){dl('ampp-bill-of-materials.csv',bomCSV(),'BOM saved');return}
+ if(t.id==='dlrun'){dl('ampp-runbook.md',runbookMD(),'Runbook saved');return}
+ if(t.id==='sfq'){toast('In the product, this opens a Salesforce quote prefilled with these lines.');return}
+ if(t.id==='dlman'){dl('ampp-deployment-manifest.json',JSON.stringify(manifest(),null,2),'Manifest saved');return}
+ const fb=t.closest('[data-fx]');if(fb&&(W.step===3||W.step===4)){const [i,j]=fb.dataset.fx.split(':').map(Number),f=R.checks[i].fx[j];push();f.f();openCk=null;hl=[];toast(f.l);render();return}
+ // step 3 side panel
+ if(W.step!==3)return;
+ const ck=t.closest('[data-ck]');if(ck){const c=R.checks[+ck.dataset.ck];openCk=openCk===c.t?null:c.t;hl=openCk?c.ids:[];draw();$('#side').innerHTML=side();return}
+ const ad=t.closest('[data-add]');if(ad){push();const ty=ad.dataset.add,id=ty.replace('out_','')+(S.seq++);S.nodes.push({id,t:ty,label:T[ty].n,fmt:T[ty].g==='src'&&!T[ty].au?S.set.house:undefined,ln:T[ty].g==='src'?'s':'c',ord:99,x:0,y:0});sel={k:'n',id};tipShow(null);render();return}
+ const ob=t.closest('[data-opt]');if(ob&&sel&&sel.k==='n'){push();N(sel.id).o=+ob.dataset.opt;const o=opt(N(sel.id));toast('Now using '+o.p);render();return}
+ if(t.id==='i-close'){sel=null;render();return}
+ if(t.id==='i-del'&&sel){push();if(sel.k==='n'){S.nodes=S.nodes.filter(x=>x.id!==sel.id);S.edges=S.edges.filter(x=>x.a!==sel.id&&x.b!==sel.id)}else S.edges=S.edges.filter(x=>x.id!==sel.id);sel=null;render();return}
+});
+let confirmRestart=false;function askRestart(){confirmRestart=true;toast('Click Start over again to clear this design');setTimeout(()=>confirmRestart=false,3000);return}
+document.getElementById('restart').addEventListener('click',()=>{if(W.step===1||confirmRestart){if(W.step>1){}const own=W.prof.own;W=freshW();S=null;undo=[];placeC=null;render0()}});
+document.addEventListener('change',ev=>{const t=ev.target,id=t.id,v=t.value;
+ if(id.startsWith('p-')||id.startsWith('o-')){
+  if(id==='p-region'){S.set.region=v;if(placeC)placeC.forEach(x=>x.st.set.region=v);render();return}
+  if(id==='p-appr')return;
+  const p=W.prof;if(id==='o-edge')p.own.edge=Math.max(0,Math.round(+v)||0);else if(id.startsWith('o-'))p.own[id.slice(2)]=t.checked;else p[id.slice(2)]=Math.max(1,Math.round(+v)||1);
+  W.ownKeep=p.own;W.dirty1=true;W.max=2;render();return}
+ if(W.step!==3||!sel)return;push();
+ const n=sel.k==='n'&&N(sel.id),e=sel.k==='e'&&S.edges.find(x=>x.id===sel.id);
+ if(n){if(id==='i-red')n.red=t.checked;if(id==='i-lane'){n.ln=v;refit(n,v)}if(id==='i-q')n.q=Math.max(1,Math.round(+v)||1)}
+ if(e){if(id==='i-tr')e.tr=v;if(id==='i-prot')e.prot=t.checked}
+ render()});
+function push(){undo.push(JSON.stringify(S));if(undo.length>40)undo.shift()}
+// hover descriptions for App Store tiles and boxes
+function tipShow(b,x,y){const t=$('#atip');if(!b){t.hidden=true;return}t.innerHTML=`<b>${esc(b.dataset.tip)}</b>${esc(b.dataset.desc||b.dataset.sub||'')}`;t.hidden=false;const r=b.getBoundingClientRect();let L=x!=null?x+14:r.left,Tp=y!=null?y+16:r.bottom+6;if(L+t.offsetWidth>innerWidth-8)L=innerWidth-t.offsetWidth-8;if(Tp+t.offsetHeight>innerHeight-8)Tp=(y!=null?y:r.top)-t.offsetHeight-8;t.style.left=L+'px';t.style.top=Tp+'px'}
+document.addEventListener('mouseover',ev=>{const b=ev.target.closest&&ev.target.closest('.stile,[data-node]');if(b&&b.dataset.tip)tipShow(b,b.matches('[data-node]')?ev.clientX:null,b.matches('[data-node]')?ev.clientY:null);else tipShow(null)});
+document.addEventListener('focusin',ev=>{const b=ev.target.closest&&ev.target.closest('.stile');tipShow(b||null)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){tipShow(null);if(sel&&W.step===3){sel=null;render()}}if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('.ck')){ev.preventDefault();ev.target.click()}});
+// ---------- canvas interaction (step 2 only)
+const sv=$('#cv');
+const pt=ev=>{const p=sv.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())};
+let drag=null;
+sv.addEventListener('pointerdown',ev=>{tipShow(null);const port=ev.target.closest('[data-port]'),ng=ev.target.closest('[data-node]'),eg=ev.target.closest('[data-edge]');
+ if(port&&ng){drag={k:'wire',from:ng.dataset.node};sv.setPointerCapture(ev.pointerId);return}
+ if(ng){const n=N(ng.dataset.node),p=pt(ev);drag={k:'move',n,ox:p.x-n.x,oy:p.y-n.y,sx:ev.clientX,sy:ev.clientY,moved:false};sv.setPointerCapture(ev.pointerId);return}
+ if(eg){sel={k:'e',id:eg.dataset.edge};hl=[];render();return}
+ if(sel){sel=null;hl=[];render()}});
+sv.addEventListener('pointermove',ev=>{if(!drag)return;const p=pt(ev);
+ if(drag.k==='move'){if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<4)return;if(!drag.moved){push();drag.moved=true}
+  drag.n.x=Math.max(4,Math.min(G.W-NW-4,p.x-drag.ox));drag.n.y=Math.max(4,Math.min(G.H-NH,p.y-drag.oy));
+  const el=sv.querySelector(`[data-node="${drag.n.id}"]`);el&&el.setAttribute('transform',`translate(${drag.n.x},${drag.n.y})`);
+  const bk=bandAt(drag.n.y+NH/2);sv.querySelectorAll('[data-band]').forEach(r=>r.style.fill=r.dataset.band===bk&&T[drag.n.t].g!=='out'?'#1d4553':'')}
+ else{const a=N(drag.from);$('#tmp').setAttribute('d',`M${a.x+NW} ${a.y+NH/2} L${p.x} ${p.y}`)}});
+sv.addEventListener('pointerup',ev=>{if(!drag)return;const d=drag;drag=null;
+ if(d.k==='move'){if(d.moved){if(T[d.n.t].g!=='out'){d.n.ln=bandAt(d.n.y+NH/2);refit(d.n,d.n.ln)}else d.n.ord=d.n.y/RH}else{sel={k:'n',id:d.n.id};hl=[]}render();return}
+ const tg=document.elementFromPoint(ev.clientX,ev.clientY),ng=tg&&tg.closest('[data-node]');
+ const why=ng&&ng.dataset.node!==d.from?linkWhy(d.from,ng.dataset.node):'';if(why)toast('Not connected: '+why);
+ if(ng&&!why&&ng.dataset.node!==d.from){push();const e={id:'e'+(S.seq++),a:d.from,b:ng.dataset.node,tr:'auto',prot:false};S.edges.push(e);sel={k:'e',id:e.id}}
+ render()});
+function flash(m){toast(m)}
+
+// ---------- boot
+function render0(){if(!S)S=buildFor(W.prof.tpl);render()}
+(function(){let d=null;try{d=JSON.parse(localStorage.getItem(V2KEY))}catch(e){}
+ if(d&&d.W&&d.S&&TPL.some(t=>t.id===d.S.tpl)){W=d.W;S=d.S;if(W.step===4)placeC=null}else{W=freshW();S=null}
+ render0()})();
+window.__v2={get S(){return S},get W(){return W},get R(){return R},go,next,render,TPL,placeStates,payStates,manifest,runbook,basket};
+
+</script>
+</body>
+</html>
