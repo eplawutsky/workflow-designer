@@ -222,6 +222,15 @@ dl.sm{font-size:13px;opacity:.9;border-top:1px solid var(--line);padding-top:8px
 #next{font-size:16px;padding:10px 22px}
 .rail button.done b{font-size:14px}.rail button.done{display:grid;gap:10px;padding:8px 10px;margin:0;background:none;border:1px solid transparent;border-radius:8px}
 .kv{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.ed2.full{position:fixed;inset:0;z-index:60;background:var(--bg);padding:14px 20px;grid-template-columns:minmax(0,1fr) 400px;margin:0}
+.ed2.full .cvw{height:calc(100vh - 86px - var(--fh,0px))!important;min-height:0}
+.ed2.full .side{max-height:calc(100vh - 28px - var(--fh,0px))}
+.ed2.full .fh{color:var(--ink);font-size:16px;margin-right:6px}
+.cvw:not(.fit){overflow:auto}
+body.noscroll{overflow:hidden}
+.btn.exp{border-color:var(--teal);color:var(--deep)}
+dl.lk{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 12px;font-size:14px}dl.lk dt{color:var(--mut)}dl.lk dd{margin:0;font-weight:600}
+.zm{display:inline-flex;gap:0}.zm .btn{border-radius:0;margin-left:-1px;min-width:44px}.zm .btn:first-child{border-radius:6px 0 0 6px}.zm .btn:last-child{border-radius:0 6px 6px 0}
 </style>
 </head>
 <body>
@@ -389,7 +398,7 @@ const TPL=[
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let rejectMsg='',fit=true,openCk=null,applied='',S,sel=null,tab='checks',sim=false,hl=[],undo=[],R={};
+let full=false,zm=1,rejectMsg='',fit=true,openCk=null,applied='',S,sel=null,tab='checks',sim=false,hl=[],undo=[],R={};
 const KEY='gv-twin-v4';
 
 function qty(l){let m=l.match(/x(\d+)/);if(m)return +m[1];m=l.match(/(\d+)\s*-\s*(\d+)/);return m?(+m[2])-(+m[1])+1:1}
@@ -748,7 +757,7 @@ function hintLat(n,p){
 
 function draw(){
  layout();const {W,H,ox}=G;
- const sv=$('#cv');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#cvw').classList.toggle('fit',fit);if(fit){sv.style.width='';sv.style.height='';sv.setAttribute('preserveAspectRatio','xMidYMid meet')}else{sv.style.width=W+'px';sv.style.height=H+'px'}
+ const sv=$('#cv');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#cvw').classList.toggle('fit',fit);if(fit){sv.style.width='';sv.style.height='';sv.setAttribute('preserveAspectRatio','xMidYMid meet')}else{const cw=$('#cvw'),fs=Math.min((cw.clientWidth||W)/W,(cw.clientHeight||H)/H);sv.style.width=W*fs*zm+'px';sv.style.height=H*fs*zm+'px'}
  const bg=BANDS.map((B,i)=>{const b=G.b[B.k],h=B.k==='s'?H-b.y0:b.h,[bn,bd]=[B.n,B.d];return `<rect data-band="${B.k}" x="0" y="${b.y0}" width="${ox-16}" height="${h}" fill="${i%2?'var(--lane2)':'var(--lane1)'}"/><text class="lane-t" x="20" y="${b.y0+24}">${esc(bn)}</text><text class="lane-s" x="20" y="${b.y0+41}">${esc(bd)}</text>`}).join('')+`<rect x="${ox-16}" y="0" width="${W-ox+16}" height="${H}" fill="#0a1b22"/><text class="lane-t" x="${ox}" y="24">Delivery &amp; monitoring</text><text class="lane-s" x="${ox}" y="41">Viewers, partners, operators</text>`;
  const wy=G.b.e.y0;
  const wan=`<line x1="0" y1="${wy}" x2="${ox-16}" y2="${wy}" stroke="#ffc13c" stroke-width="2" stroke-dasharray="3 6" opacity=".8"/>${`<text x="${ox-26}" y="${wy-6}" text-anchor="end" fill="#ffc13c" font-size="12" font-weight="700" font-family="Manrope">WAN · ${esc(S.set.up)} Mbps site link</text>`}`;
@@ -829,7 +838,7 @@ function render(){if(S)S.set.srv=Math.max(+W.prof.own.edge||0,plan().srvNeed);an
  $('#park').appendChild($('#cvw'));tipShow(null);
  const f=[,s1,sJob,s2,s3,s4,s5,s6][W.step];const st=STEPS[W.step-1];
  $('#dec').innerHTML=`<p class="kick">Step ${W.step} of 7 · ${esc(st.n)}</p><h2>${esc(st.q)}</h2><p class="lede">${esc(st.l)}</p>`+f()+`<p class="disc">${$('#disc').innerHTML}</p>`;
- if(W.step===3){const h=$('#cvhost'),cw=$('#cvw');h.appendChild(cw);draw();const w=h.clientWidth||900;cw.style.height=Math.max(360,Math.min(720,w*G.H/G.W))+'px'}else{thumb()}
+ if(W.step===3){const h=$('#cvhost'),cw=$('#cvw');h.appendChild(cw);draw();const w=h.clientWidth||900;cw.style.height=full?(innerHeight-86)+'px':Math.max(360,Math.min(720,w*G.H/G.W))+'px'}else{thumb()}
  nav();persist();
 }
 function rail(){$('#rail').innerHTML=STEPS.map((s,i)=>{const k=i+1,cls=k===W.step?'cur':k<W.max||(k<=W.max&&k<W.step)?'done':'';return `<li><button data-go="${k}" class="${k===W.step?'cur':k<W.step||k<W.max?'done':''}" ${k>W.max?'disabled':''} aria-current="${k===W.step?'step':'false'}"><span class="num">${k<W.step||(k<W.max&&k!==W.step)?'✓':k}</span><span><b>${esc(s.n)}</b><small>${esc(s.s)}</small></span></button></li>`}).join('')}
@@ -872,7 +881,7 @@ function bundleCard(t,cur){const st=t.id===S.tpl?clone(S):buildFor(t.id),keep=S;
 function s2(){const alts=TPL.filter(t=>t.g===tplOf(W.prof.tpl).g&&t.id!==W.prof.tpl).slice(0,2);
  const sb=[tplOf(W.prof.tpl),...alts].map(t=>bundleCard(t,t.id===S.tpl)).join('');
  return `<div class="cards" style="margin-bottom:18px">${sb}</div>
- <div class="ed2"><div><div class="edtools"><p class="sub">Drag a box between bands to move it. Drag from a box's right-hand dot to connect it. Click a box to choose its app.</p><button class="btn sm" id="undo"${undo.length?'':' disabled'}>Undo</button><button class="btn sm" id="reset">Reset to bundle</button></div><div id="cvhost"></div></div>
+ <div class="ed2${full?' full':''}"><div><div class="edtools"><p class="sub">${full?'<b class="fh">'+esc(tplOf(W.prof.tpl).nm)+'</b> ':''}Click a box or connection to see its details. Drag a box between bands to move it, or from its right-hand dot to connect it.</p>${full?`<span class="zm"><button class="btn sm" id="zout" aria-label="Zoom out"${fit?' disabled':''}>−</button><button class="btn sm" id="zfit">${fit?'Fit':Math.round(zm*100)+'%'}</button><button class="btn sm" id="zin" aria-label="Zoom in"${!fit&&zm>=2.5?' disabled':''}>+</button></span>`:''}<button class="btn sm" id="undo"${undo.length?'':' disabled'}>Undo</button><button class="btn sm" id="reset">Reset to bundle</button><button class="btn sm ${full?'pri':'exp'}" id="full">${full?'Close full view':'Open full view'}</button></div><div id="cvhost"></div></div>
  <div class="side" id="side">${side()}</div></div>`}
 function side(){const n=sel&&sel.k==='n'&&N(sel.id),e=sel&&sel.k==='e'&&S.edges.find(x=>x.id===sel.id);
  if(n)return boxPanel(n);if(e)return linkPanel(e);
@@ -891,15 +900,17 @@ function boxPanel(n){const ty=T[n.t],l=lane(n),os=CAT[n.t]||[],cur=opt(n);
   const badge=o.v==='Existing'?'<em class="own">Owned</em>':ampp(o)&&inst(o)?'<em class="ins">Installed</em>':'';
   return `<button class="stile${ok?'':' nofit'}" data-opt="${i}" aria-pressed="${o===cur}" data-tip="${esc(o.p)}" data-desc="${esc(pub+'. '+pr+(ok?'':o.hw?'. Runs on premises only.':'. Cloud only.'))}">${appIcon(n.t)}<b>${esc(o.p)}</b><small>${esc(pub)}</small><small class="pr">${esc(pr)}</small>${badge}</button>`}).join('');
  const ins=S.edges.filter(e=>e.b===n.id).map(e=>N(e.a).label),outs=S.edges.filter(e=>e.a===n.id).map(e=>N(e.b).label);
- return `<p class="scope">Selected box · this item only</p><h3>${esc(n.label)}</h3><p class="sub" style="margin:0">${esc(ty.n)} · ${esc(GN[ty.g])}</p>
+ return `<p class="scope">Selected box</p><h3>${esc(n.label)}</h3><p class="sub" style="margin:0">${esc(ty.n)} · ${esc(GN[ty.g])}</p>
  ${os.length?`<p class="sub" style="margin:10px 0 0;font-weight:700;color:var(--ink)">Apps that fit this slot</p><div class="slot">${tiles}</div>`:''}
  <div class="fl2">${ty.g==='out'?'':`<div class="fld"><label for="i-lane">Runs in</label><select id="i-lane">${BANDS.map(B=>`<option value="${B.k}"${l===B.k?' selected':''}>${esc(B.n)}</option>`).join('')}</select></div>`}
  ${ty.g!=='out'?`<div class="fld"><label for="i-q">Quantity</label><input id="i-q" type="number" min="1" value="${n.q||1}"></div>`:''}</div>
  ${ty.g==='app'||ty.g==='io'?`<label class="chk"><input type="checkbox" id="i-red"${n.red?' checked':''}> Run 1+1 (hot standby)</label>`:''}
  <p class="sub" style="margin:8px 0 0"><b>Takes signal from:</b> ${esc(ins.join(', ')||'nothing')}<br><b>Sends to:</b> ${esc(outs.join(', ')||'nothing')}</p>
  <div class="row"><button class="btn sm" id="i-del">Delete box</button><button class="btn sm" id="i-close">Done</button></div>`}
-function linkPanel(e){const a=N(e.a),b=N(e.b),tr=TR[trOf(e)];
- return `<p class="scope">Selected link · this item only</p><h3>${esc(a.label)} → ${esc(b.label)}</h3>
+function linkPanel(e){const a=N(e.a),b=N(e.b),tr=TR[trOf(e)],f=fmtOut(a),la=lane(a),lb=lane(b),wan=local(la)!==local(lb),bw=mbps(e),tot=R.lat&&R.lat[b.id];
+ const BN=k=>(BANDS.find(B=>B.k===k)||{n:'Delivery'}).n;
+ return `<p class="scope">Selected connection</p><h3>${esc(a.label)} → ${esc(b.label)}</h3>
+ <dl class="lk"><dt>Signal</dt><dd>${f==='audio'?'Audio only':esc(f||'Video')}</dd><dt>Path</dt><dd>${esc(BN(la))} → ${esc(BN(lb))}${wan?' · crosses the site link':' · stays local'}</dd><dt>Transport</dt><dd>${esc(tr.n)}${e.tr==='auto'?' (chosen automatically)':''}</dd><dt>Bandwidth</dt><dd>${bw?Math.round(bw)+' Mbps'+(e.prot?' × 2 paths':''):'None on the network'}</dd><dt>Delay added</dt><dd>${fmtMs(tr.lat)}</dd>${tot!=null?`<dt>Delay at ${esc(b.label)}</dt><dd>${fmtMs(tot)}</dd>`:''}<dt>Protection</dt><dd>${e.prot?'Dual path (1+1)':'Single path'}</dd></dl>
  <div class="fld" style="margin-top:10px"><label for="i-tr">Transport</label><select id="i-tr"><option value="auto"${e.tr==='auto'?' selected':''}>Automatic (${TR[autoTr(e)].n})</option>${Object.entries(TR).map(([k,v])=>`<option value="${k}"${e.tr===k?' selected':''}>${v.n}</option>`).join('')}</select></div>
  <label class="chk"><input type="checkbox" id="i-prot"${e.prot?' checked':''}> Protected (dual path)</label>
  <p class="sub">${mbps(e)?Math.round(mbps(e))+' Mbps'+(e.prot?' ×2':''):'No network bandwidth (cable or in-memory)'} · adds ${fmtMs(tr.lat)}</p>
@@ -1036,7 +1047,7 @@ function after(){const c=R.cost,ev=+S.set.events||1,h=+S.set.hours||1,per=(c.amH
  <ul class="sub" style="padding-left:18px;margin:10px 0 0"><li><b>Schedule:</b> start every workload an hour before air, stop at the end.</li><li><b>Scale:</b> add a camera or a second copy for a busy weekend, with the same checks and a new price.</li><li><b>Release:</b> tear the workloads down when the event ends.</li><li><b>Compare:</b> actual usage from the AMPP Billing Portal against this proposal, with a better licence or commit suggested if it drifts.</li></ul></div>`}
 function applyPlace(x){const reg=S.set.region,pay=PAY.find(p=>p.k===W.pay);S=clone(x.st);S.set.region=reg;S.set.srv=+W.prof.own.edge||0;S.set.commit=pay.commit;S.set.capz=pay.capz;W.place=x.k;W.approved=null;W.dry=null;W.handed=false}
 // ---------- navigation and actions
-function go(k){if(k<1||k>7||k>W.max)return;if(W.step===3&&k>3)lockBase();W.step=k;sel=null;hl=[];openCk=null;render();window.scrollTo(0,0)}
+function go(k){if(k!==3&&full){full=false;fit=true;zm=1;document.body.classList.remove('noscroll')}if(k<1||k>7||k>W.max)return;if(W.step===3&&k>3)lockBase();W.step=k;sel=null;hl=[];openCk=null;render();window.scrollTo(0,0)}
 function lockBase(){const sig=JSON.stringify([S.nodes,S.edges]);if(W.built!==sig){W.base=JSON.stringify(S);W.built=sig;W.place='as';placeC=null;W.placeChosen=false;W.payChosen=false;W.approved=null;W.dry=null;W.handed=false}}
 function next(){if($('#next').disabled)return;
  if(W.step===2||W.step===1&&(!S||S.tpl!==W.prof.tpl)){if(!S||S.tpl!==W.prof.tpl||W.dirty1){S=buildFor(W.prof.tpl);W.built=null;undo=[];W.approved=null;W.dry=null;W.handed=false;W.dirty1=false}}
@@ -1053,6 +1064,10 @@ document.addEventListener('click',ev=>{const t=ev.target;if(!t.closest)return;
  const jb=t.closest('[data-job]');if(jb){const tp=tplOf(jb.dataset.job);W.prof=profFrom(tp);W.prof.own=W.ownKeep||W.prof.own;W.dirty1=true;W.max=1;render();return}
  const cr=t.closest('[data-crit]');if(cr){W.prof.crit=cr.dataset.crit;W.dirty1=true;W.max=Math.min(W.max,2);render();return}
  const bu=t.closest('[data-bundle]');if(bu){if(bu.dataset.bundle!==S.tpl){push();S=buildFor(bu.dataset.bundle);sel=null;W.built=null;W.max=3;toast('Switched to '+tplOf(S.tpl).nm)}render();return}
+ if(t.id==='full'){full=!full;if(!full){fit=true;zm=1}document.body.classList.toggle('noscroll',full);render();return}
+ if(t.id==='zin'){const ZL=[1.25,1.5,2,2.5];zm=fit?ZL[0]:(ZL.find(z=>z>zm)||2.5);fit=false;render();return}
+ if(t.id==='zout'){const ZL=[1.25,1.5,2,2.5];const lo=ZL.filter(z=>z<zm);if(fit)return;if(lo.length)zm=lo[lo.length-1];else{fit=true;zm=1}render();return}
+ if(t.id==='zfit'){fit=true;zm=1;render();return}
  if(t.id==='undo'&&undo.length){S=JSON.parse(undo.pop());sel=null;render();return}
  if(t.id==='reset'){push();S=buildFor(S.tpl);sel=null;render();return}
  const pl=t.closest('[data-place]');if(pl){applyPlace(placeC.find(p=>p.k===pl.dataset.place));W.payChosen=false;render();return}
@@ -1093,7 +1108,7 @@ function push(){undo.push(JSON.stringify(S));if(undo.length>40)undo.shift()}
 function tipShow(b,x,y){const t=$('#atip');if(!b){t.hidden=true;return}t.innerHTML=`<b>${esc(b.dataset.tip)}</b>${esc(b.dataset.desc||b.dataset.sub||'')}`;t.hidden=false;const r=b.getBoundingClientRect();let L=x!=null?x+14:r.left,Tp=y!=null?y+16:r.bottom+6;if(L+t.offsetWidth>innerWidth-8)L=innerWidth-t.offsetWidth-8;if(Tp+t.offsetHeight>innerHeight-8)Tp=(y!=null?y:r.top)-t.offsetHeight-8;t.style.left=L+'px';t.style.top=Tp+'px'}
 document.addEventListener('mouseover',ev=>{const b=ev.target.closest&&ev.target.closest('.stile,[data-node]');if(b&&b.dataset.tip)tipShow(b,b.matches('[data-node]')?ev.clientX:null,b.matches('[data-node]')?ev.clientY:null);else tipShow(null)});
 document.addEventListener('focusin',ev=>{const b=ev.target.closest&&ev.target.closest('.stile');tipShow(b||null)});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){tipShow(null);if(sel&&W.step===3){sel=null;render()}}if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('.ck')){ev.preventDefault();ev.target.click()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){tipShow(null);if(sel&&W.step===3){sel=null;render()}else if(full){full=false;fit=true;zm=1;document.body.classList.remove('noscroll');render()}}if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('.ck')){ev.preventDefault();ev.target.click()}});
 // ---------- canvas interaction (step 2 only)
 const sv=$('#cv');
 const pt=ev=>{const p=sv.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())};
